@@ -41,7 +41,7 @@ def profile_for(snapshot):
                'firmware_words': TESTED_FIRMWARE.copy(), 'rated_bdc_w': 10000,
                'charge_test_passed': dtc in (3725, 3601),
                'hold_test_passed': dtc == 3725, 'lease_expiry_passed': dtc in (3725, 3601),
-               'sleep_test_passed': dtc == 3725, 'ready_states': (5, 6) if dtc == 3601 else (6,),
+               'sleep_test_passed': dtc in (3725, 3601), 'ready_states': (5, 6) if dtc == 3601 else (6,),
                'max_charge_w': 500 if dtc == 3601 else 10000}
     return profile
 

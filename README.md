@@ -7,7 +7,7 @@
 
 Lokale Batteriesteuerung für Growatt-Wechselrichter über Modbus und den EVCC-Optimizer. EVCC erstellt den Ladeplan; die Integration steuert Ladeleistung, Energiereservierung und Eigenverbrauch.
 
-**Status:** Experimentelle Version 0.1.5.
+**Status:** Experimentelle Version 0.1.6.
 
 ## Voraussetzungen
 
@@ -23,7 +23,7 @@ Die Familie wird über die ausgelesene DTC-Kennung erkannt. Firmware und BDC-Nen
 | Familie | DTC | Verfügbare Funktionen |
 | --- | --- | --- |
 | SPA 4000–10000TL3 BH-UP | 3725 | Geprüftes 10-kW-Profil: bisherige Regelung einschließlich Ruhemodus |
-| SPH 4000–10000TL3 BH-UP | 3601 | Geprüftes 10-kW-Profil: Beobachtung, Eigenverbrauch und Laden bis 500 W; Entladesperre und Ruhemodus noch gesperrt |
+| SPH 4000–10000TL3 BH-UP | 3601 | Geprüftes 10-kW-Profil: Beobachtung, Eigenverbrauch, Laden bis 500 W und Ruhemodus; separate VPP-Entladesperre noch gesperrt |
 | SPH 3000–6000TL BL | 3502 | Erkennung und lesende VPP-Diagnose |
 | SPA 3000–6000TL BL | 3735 | Erkennung und lesende VPP-Diagnose |
 | MIN 2500–6000TL-XH/XH(P) | 5100 | Erkennung und lesende VPP-Diagnose |
@@ -35,7 +35,7 @@ Die Familie wird über die ausgelesene DTC-Kennung erkannt. Firmware und BDC-Nen
 
 Die beiden freigegebenen 10-kW-Profile verwenden die Firmwarewörter `[22849, 12590, 12288, 23108, 16705, 8]`. Abweichende Firmware, andere Nennleistungen und unbekannte DTC-Kennungen bleiben lesend. Bei nicht verfügbaren VPP-Batterieregistern bleibt die Gerätekennung sichtbar; Messwerte werden nicht aus einer anderen Registerfamilie übernommen.
 
-Die Profilfreigaben für Laden, Entladesperre und Ruhemodus sind getrennt. Beim SPH wurde eine 500-W-Ladeanforderung mit einminütiger Freigabe geprüft. Der natürliche Reservezyklus von 9 auf 13 % und der Ruhe-/Wiederanlauf sind dort noch nicht bestätigt.
+Die Profilfreigaben für Laden, Entladesperre und Ruhemodus sind getrennt. Beim SPH wurde eine 500-W-Ladeanforderung mit einminütiger Freigabe geprüft. Seit 0.1.6 ist auch der WR-Ruhe-/Wiederanlauf am SPH bestätigt: rund 10 Sekunden Software-Stopp, gemeldete DC-Leistung 0 W, anschließend fehlerfreier Wiederanlauf nach rund 74 Sekunden. Damit ist der Ruhemodus für dieses Profil freigegeben. Aufwecken bei 9 %, Reserve-Nachladung bis 13 % und erneutes Parken werden zusätzlich mit simulierten Zuständen geprüft. Ein vollständiger natürlicher 9→13-%-Zyklus wurde nicht als Hardware-Langzeittest durchgeführt.
 
 ## Funktionen
 

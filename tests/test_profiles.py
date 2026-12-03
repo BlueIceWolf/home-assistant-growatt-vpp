@@ -37,14 +37,14 @@ class ProfileTests(unittest.TestCase):
                 info = engine.hardware_details(identity)
                 self.assertEqual(info['family'], family)
                 self.assertEqual(info['control_verified'], dtc in (3725, 3601))
-                self.assertEqual(info['sleep_verified'], dtc == 3725)
+                self.assertEqual(info['sleep_verified'], dtc in (3725, 3601))
 
-    def test_sph_charge_is_limited_and_hold_and_sleep_are_separately_gated(self):
+    def test_sph_charge_is_limited_sleep_approved_and_hold_still_gated(self):
         identity = engine.read_identity(Client())
         profile = engine.profile_for(identity)
         engine.validate_profile(profile, identity, mode='charge')
         self.assertEqual(profile['max_charge_w'], 500)
-        self.assertFalse(profile['sleep_test_passed'])
+        self.assertTrue(profile['sleep_test_passed'])
         with self.assertRaisesRegex(RuntimeError, 'Entladesperre'):
             engine.validate_profile(profile, identity, mode='hold')
 

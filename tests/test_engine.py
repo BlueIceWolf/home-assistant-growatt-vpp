@@ -114,14 +114,41 @@ class EngineTests(unittest.TestCase):
         self.assertTrue(self.run_step('charge', 9000)['ok'])
         self.assertLessEqual(self.client.values[30409], 5)
 
-    def test_sph_evcc_reserve_never_sends_unvalidated_stop(self):
+    def test_sph_evcc_reserve_can_sleep_after_hardware_commissioning(self):
         self.client.values[30000] = 3601
         self.client.soc = 10
         result = self.run_step()
         self.assertTrue(result['ok'], result)
-        self.assertIn('noch nicht hardwaregeprüft', result['status'])
-        self.assertFalse(result['night_sleep'])
-        self.assertEqual(self.client.writes, [])
+        self.assertTrue(result['night_sleep'])
+        self.assertEqual(self.client.writes, [(0, 0)])
+
+    def test_sph_nine_to_thirteen_reserve_recovery_and_resleep(self):
+        self.client.values[30000] = 3601
+        self.asleep()
+        self.client.soc = 9
+        self.assertFalse(self.run_step()['night_sleep'])
+        self.assertEqual(self.client.writes, [(0, 1)])
+        self.now += 10
+        self.client.soc = 12
+        self.assertFalse(self.run_step()['night_sleep'])
+        self.now += 10
+        self.client.soc = 13
+        self.client.charge = 150
+        self.assertFalse(self.run_step()['night_sleep'])
+        self.now += 200
+        self.client.charge = 0
+        self.assertTrue(self.run_step()['night_sleep'])
+        self.assertEqual(self.client.writes[-1], (0, 0))
+
+    def test_sph_ready_state_five_finishes_waking(self):
+        self.client.values[30000] = 3601
+        self.asleep()
+        self.client.soc = 9
+        self.run_step()
+        self.now += 10
+        self.client.status[0] = 5
+        self.run_step()
+        self.assertNotIn('night_waking_since', self.saved())
 
     def test_sph_manual_hold_is_rejected_without_writes(self):
         self.client.values[30000] = 3601

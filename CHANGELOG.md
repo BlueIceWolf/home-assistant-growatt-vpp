@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.1.6
+
+- Ruhemodus für das geprüfte SPH-TL3-BH-UP-Profil freigegeben.
+- Software-Stopp und fehlerfreier Wiederanlauf am 10-kW-SPH bestätigt.
+- SPH-Regressionstests für Aufwecken bei 9 %, Reserve-Nachladung bis 13 % und erneutes Parken.
+- Separate VPP-Entladesperre und Ladegrenze bleiben unverändert.
+
 ## 0.1.5
 
 - Automatische Familien-, Firmware- und BDC-Erkennung mit tatsächlicher Geräteanzeige.
