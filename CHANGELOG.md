@@ -1,5 +1,10 @@
 # Änderungen
 
+## 0.1.4
+
+- Hilfe zur EVCC-Adresse in README und Einrichtungsdialog ergänzt.
+- Standardport, Status-API und Unterschied zum HA-Seitenleisten-Link erklärt.
+
 ## 0.1.3
 
 - Eigenes Integrationssymbol und Logo für Home Assistant und Marketplace.

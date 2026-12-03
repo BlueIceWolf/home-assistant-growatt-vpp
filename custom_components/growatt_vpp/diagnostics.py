@@ -4,7 +4,7 @@
 async def async_get_config_entry_diagnostics(hass, entry):
     coordinator = entry.runtime_data
     data = coordinator.data or {}
-    return {"version": "0.1.3", "enabled": coordinator.enabled,
+    return {"version": "0.1.4", "enabled": coordinator.enabled,
             "hardware_verified_this_session": coordinator.identity is not None,
             "migration_confirmed": coordinator.settings["migration_confirmed"],
             "result": {key: data.get(key) for key in

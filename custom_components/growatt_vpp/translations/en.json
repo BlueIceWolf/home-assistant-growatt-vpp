@@ -11,6 +11,9 @@
           "unit": "Modbus device address",
           "evcc_url": "EVCC address (leave empty for automatic discovery)",
           "installation_mode": "Installation type"
+        },
+        "data_description": {
+          "evcc_url": "For EVCC running as a Home Assistant app, the address is usually `http://HA-HOST:7070` or `http://HA-HOST:7070/api/state`. Replace `HA-HOST` with the local HA IP or hostname. Check the port under **Settings → Apps/Add-ons → EVCC → Configuration → Network** and adjust it if needed. Do not use the HA sidebar URL containing `/ingress` or `/api/hassio_ingress/`."
         }
       },
       "legacy": {
@@ -28,6 +31,9 @@
         "data": {
           "instance": "EVCC instance",
           "evcc_url": "Manual EVCC address"
+        },
+        "data_description": {
+          "evcc_url": "For EVCC running as a Home Assistant app, the address is usually `http://HA-HOST:7070` or `http://HA-HOST:7070/api/state`. Replace `HA-HOST` with the local HA IP or hostname. Check the port under **Settings → Apps/Add-ons → EVCC → Configuration → Network** and adjust it if needed. Do not use the HA sidebar URL containing `/ingress` or `/api/hassio_ingress/`."
         }
       },
       "battery": {
@@ -69,6 +75,9 @@
           "grid_sensor": "Optional grid power sensor (+ import / − export)",
           "pv_sensor": "Optional PV power sensor",
           "installation_mode": "Installation type"
+        },
+        "data_description": {
+          "evcc_url": "For EVCC running as a Home Assistant app, the address is usually `http://HA-HOST:7070` or `http://HA-HOST:7070/api/state`. Replace `HA-HOST` with the local HA IP or hostname. Check the port under **Settings → Apps/Add-ons → EVCC → Configuration → Network** and adjust it if needed. Do not use the HA sidebar URL containing `/ingress` or `/api/hassio_ingress/`."
         }
       },
       "legacy": {
@@ -86,6 +95,9 @@
         "data": {
           "instance": "EVCC instance",
           "evcc_url": "Manual EVCC address"
+        },
+        "data_description": {
+          "evcc_url": "For EVCC running as a Home Assistant app, the address is usually `http://HA-HOST:7070` or `http://HA-HOST:7070/api/state`. Replace `HA-HOST` with the local HA IP or hostname. Check the port under **Settings → Apps/Add-ons → EVCC → Configuration → Network** and adjust it if needed. Do not use the HA sidebar URL containing `/ingress` or `/api/hassio_ingress/`."
         }
       },
       "battery": {

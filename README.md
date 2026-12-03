@@ -7,7 +7,7 @@
 
 Lokale Batteriesteuerung für den Growatt SPA über Modbus und den EVCC-Optimizer. EVCC erstellt den Ladeplan; die Integration steuert Ladeleistung, Energiereservierung und Eigenverbrauch.
 
-**Status:** Experimentelle Version 0.1.3.
+**Status:** Experimentelle Version 0.1.4.
 
 ## Voraussetzungen
 
@@ -52,6 +52,15 @@ Im Einrichtungsdialog **Neuinstallation** oder **Bestehende Skriptregelung über
 Das Feld **EVCC-Adresse** für die automatische Suche leer lassen. EVCC wird über seine mDNS-Ankündigung im lokalen Netzwerk gesucht und über die Status-API geprüft. Eine eindeutig gefundene Instanz mit einer Batterie wird automatisch übernommen. Bei mehreren Instanzen oder Batterien erscheint eine Auswahl.
 
 Falls die Netzwerkerkennung nicht verfügbar ist, etwa zwischen getrennten VLANs, kann die EVCC-Adresse manuell eingegeben werden. Basisadresse oder vollständige URL mit `/api/state` werden unterstützt. Eine Anmeldung an der EVCC-API wird derzeit nicht unterstützt.
+
+Läuft EVCC als App/Add-on auf demselben Rechner wie Home Assistant, verwendest du normalerweise:
+
+- **Basisadresse:** `http://HA-HOST:7070`
+- **Status-API:** `http://HA-HOST:7070/api/state`
+
+`HA-HOST` durch die lokale IP-Adresse oder den Hostnamen deines HA-Rechners ersetzen. Den HA-Port `8123` dabei nicht übernehmen. Unter **Einstellungen → Apps/Add-ons → EVCC → Konfiguration → Netzwerk** prüfen, welcher Port für die EVCC-Weboberfläche freigegeben ist; bei einem abweichenden Port diesen statt `7070` verwenden. Die [EVCC-Dokumentation](https://docs.evcc.io/en/installation/home-assistant/) beschreibt den Standardzugriff.
+
+Der HA-Seitenleisten-Link mit `/ingress` oder `/api/hassio_ingress/` ist keine direkte EVCC-API-Adresse. Zum Prüfen die Status-API im Browser öffnen: Sie sollte EVCC-Daten als JSON anzeigen.
 
 Über die Optionen lassen sich Ladegrenzen und zusätzliche Netz-/PV-Leistungssensoren auswählen. Ohne zusätzliche Sensoren stammen Netz- und PV-Leistung aus EVCC. Unterstützt werden W und kW; die Netzleistung muss bei Bezug positiv und bei Einspeisung negativ sein.
 

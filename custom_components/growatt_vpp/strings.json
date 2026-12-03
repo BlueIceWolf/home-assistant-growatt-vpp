@@ -11,6 +11,9 @@
           "unit": "Modbus-Geräteadresse",
           "evcc_url": "EVCC-Adresse (leer lassen für automatische Suche)",
           "installation_mode": "Installationsart"
+        },
+        "data_description": {
+          "evcc_url": "Läuft EVCC als HA-App, lautet die Adresse meist `http://HA-HOST:7070` oder `http://HA-HOST:7070/api/state`. `HA-HOST` durch die lokale HA-IP oder den Hostnamen ersetzen. Den Port unter **Einstellungen → Apps/Add-ons → EVCC → Konfiguration → Netzwerk** prüfen und bei Bedarf anpassen. Keinen HA-Seitenleisten-Link mit `/ingress` oder `/api/hassio_ingress/` verwenden."
         }
       },
       "legacy": {
@@ -28,6 +31,9 @@
         "data": {
           "instance": "EVCC-Instanz",
           "evcc_url": "EVCC-Adresse manuell"
+        },
+        "data_description": {
+          "evcc_url": "Läuft EVCC als HA-App, lautet die Adresse meist `http://HA-HOST:7070` oder `http://HA-HOST:7070/api/state`. `HA-HOST` durch die lokale HA-IP oder den Hostnamen ersetzen. Den Port unter **Einstellungen → Apps/Add-ons → EVCC → Konfiguration → Netzwerk** prüfen und bei Bedarf anpassen. Keinen HA-Seitenleisten-Link mit `/ingress` oder `/api/hassio_ingress/` verwenden."
         }
       },
       "battery": {
@@ -69,6 +75,9 @@
           "grid_sensor": "Optionaler Netzleistungssensor (+ Bezug / − Einspeisung)",
           "pv_sensor": "Optionaler PV-Leistungssensor",
           "installation_mode": "Installationsart"
+        },
+        "data_description": {
+          "evcc_url": "Läuft EVCC als HA-App, lautet die Adresse meist `http://HA-HOST:7070` oder `http://HA-HOST:7070/api/state`. `HA-HOST` durch die lokale HA-IP oder den Hostnamen ersetzen. Den Port unter **Einstellungen → Apps/Add-ons → EVCC → Konfiguration → Netzwerk** prüfen und bei Bedarf anpassen. Keinen HA-Seitenleisten-Link mit `/ingress` oder `/api/hassio_ingress/` verwenden."
         }
       },
       "legacy": {
@@ -86,6 +95,9 @@
         "data": {
           "instance": "EVCC-Instanz",
           "evcc_url": "EVCC-Adresse manuell"
+        },
+        "data_description": {
+          "evcc_url": "Läuft EVCC als HA-App, lautet die Adresse meist `http://HA-HOST:7070` oder `http://HA-HOST:7070/api/state`. `HA-HOST` durch die lokale HA-IP oder den Hostnamen ersetzen. Den Port unter **Einstellungen → Apps/Add-ons → EVCC → Konfiguration → Netzwerk** prüfen und bei Bedarf anpassen. Keinen HA-Seitenleisten-Link mit `/ingress` oder `/api/hassio_ingress/` verwenden."
         }
       },
       "battery": {
