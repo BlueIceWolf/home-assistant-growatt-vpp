@@ -2,7 +2,7 @@
 
 Lokale Batteriesteuerung für den Growatt SPA über Modbus und den EVCC-Optimizer. EVCC erstellt den Ladeplan; die Integration steuert Ladeleistung, Energiereservierung und Eigenverbrauch.
 
-**Status:** Experimentelle Version 0.1.1.
+**Status:** Experimentelle Version 0.1.2.
 
 ## Voraussetzungen
 
@@ -16,6 +16,7 @@ Andere Geräte- und Firmwareprofile werden derzeit nicht unterstützt.
 ## Funktionen
 
 - Grafische Einrichtung von Modbus-Verbindung, EVCC-Anbindung und Sensoren
+- Automatische EVCC-Erkennung und Batterieauswahl
 - Eigenverbrauch, EVCC-Empfehlung, Entladesperre und manuelles Laden
 - Einstellbare Ladeobergrenze und oberer SoC für Netzladen
 - PV-Vorrang und Energiereservierung nach EVCC-Ladeplan
@@ -39,7 +40,11 @@ Den Ordner `custom_components/growatt_vpp` nach `/config/custom_components/growa
 
 ## Einrichtung
 
-Im Einrichtungsdialog **Neuinstallation** oder **Bestehende Skriptregelung übernehmen** wählen. Anschließend Modbus-Host, Port, Geräteadresse, EVCC-Status-URL mit `/api/state` und den Batterienamen aus EVCC eintragen.
+Im Einrichtungsdialog **Neuinstallation** oder **Bestehende Skriptregelung übernehmen** wählen. Anschließend Modbus-Host, Port und Geräteadresse eintragen.
+
+Das Feld **EVCC-Adresse** für die automatische Suche leer lassen. EVCC wird über seine mDNS-Ankündigung im lokalen Netzwerk gesucht und über die Status-API geprüft. Eine eindeutig gefundene Instanz mit einer Batterie wird automatisch übernommen. Bei mehreren Instanzen oder Batterien erscheint eine Auswahl.
+
+Falls die Netzwerkerkennung nicht verfügbar ist, etwa zwischen getrennten VLANs, kann die EVCC-Adresse manuell eingegeben werden. Basisadresse oder vollständige URL mit `/api/state` werden unterstützt. Eine Anmeldung an der EVCC-API wird derzeit nicht unterstützt.
 
 Über die Optionen lassen sich Ladegrenzen und zusätzliche Netz-/PV-Leistungssensoren auswählen. Ohne zusätzliche Sensoren stammen Netz- und PV-Leistung aus EVCC. Unterstützt werden W und kW; die Netzleistung muss bei Bezug positiv und bei Einspeisung negativ sein.
 
@@ -48,6 +53,8 @@ Die Integration startet ohne Schreibfreigabe. Bei einer **Neuinstallation** kön
 Nur beim Ersetzen einer vorhandenen Skriptregelung die [Migrationsanleitung](MIGRATION.md) durchführen. Deren Automation und Freigabehelfer müssen ausgeschaltet sein und im zusätzlichen Übernahmedialog ausgewählt werden.
 
 Bei einer bereits mit Version 0.1.0 angelegten Neuinstallation nach dem Update unter **Konfigurieren → Installationsart → Neuinstallation** wählen und speichern. Die Integration muss dafür nicht gelöscht werden.
+
+Zur erneuten EVCC-Suche bei einer bestehenden Einrichtung unter **Konfigurieren** die EVCC-Adresse leeren und fortfahren. Modbus-Adresse und bestehende Regelungsparameter werden dadurch nicht automatisch geändert.
 
 Nach einem HA-Neustart, Neuladen oder einer Optionsänderung bleibt die Freigabe aus.
 

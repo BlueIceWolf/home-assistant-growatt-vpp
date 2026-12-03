@@ -9,8 +9,7 @@
           "host": "Modbus host",
           "port": "Modbus port",
           "unit": "Modbus device address",
-          "evcc_url": "EVCC state URL (including /api/state)",
-          "device": "EVCC battery name",
+          "evcc_url": "EVCC address (leave empty for automatic discovery)",
           "installation_mode": "Installation type"
         }
       },
@@ -22,11 +21,34 @@
           "legacy_enable": "Previous Growatt enable helper",
           "migration_confirmed": "Migration completed: legacy control released, automations off, device profile verified"
         }
+      },
+      "evcc": {
+        "title": "EVCC connection",
+        "description": "Select an EVCC instance or enter its local address.",
+        "data": {
+          "instance": "EVCC instance",
+          "evcc_url": "Manual EVCC address"
+        }
+      },
+      "battery": {
+        "title": "Home battery",
+        "description": "EVCC provides multiple batteries. Select the battery connected to this inverter.",
+        "data": {
+          "device": "Battery"
+        }
       }
     },
     "error": {
       "invalid_config": "Check connection settings and values.",
-      "invalid_legacy": "Select the previous automation and enable helper."
+      "invalid_legacy": "Select the previous automation and enable helper.",
+      "no_evcc": "No EVCC found. Enter its local address.",
+      "cannot_connect_evcc": "Cannot connect to EVCC.",
+      "invalid_evcc_url": "Enter an HTTP(S) address without credentials or URL parameters.",
+      "invalid_evcc": "The address did not return a valid EVCC system state.",
+      "evcc_auth_required": "The EVCC API requires authentication, which is currently unsupported.",
+      "no_batteries": "Configure a home battery in EVCC first.",
+      "invalid_batteries": "EVCC returned missing or duplicate battery identifiers.",
+      "invalid_battery": "Select a battery from the list."
     },
     "abort": {
       "single_instance_allowed": "Only one Growatt VPP instance is supported."
@@ -41,8 +63,7 @@
           "host": "Modbus host",
           "port": "Modbus port",
           "unit": "Modbus device address",
-          "evcc_url": "EVCC state URL (including /api/state)",
-          "device": "EVCC battery name",
+          "evcc_url": "EVCC address (leave empty for automatic discovery)",
           "max_charge_w": "Maximum requested charge power (W)",
           "max_soc": "Requested grid charging upper SoC (%)",
           "grid_sensor": "Optional grid power sensor (+ import / − export)",
@@ -58,11 +79,34 @@
           "legacy_enable": "Previous Growatt enable helper",
           "migration_confirmed": "Migration completed: legacy control released, automations off, device profile verified"
         }
+      },
+      "evcc": {
+        "title": "EVCC connection",
+        "description": "Select an EVCC instance or enter its local address.",
+        "data": {
+          "instance": "EVCC instance",
+          "evcc_url": "Manual EVCC address"
+        }
+      },
+      "battery": {
+        "title": "Home battery",
+        "description": "EVCC provides multiple batteries. Select the battery connected to this inverter.",
+        "data": {
+          "device": "Battery"
+        }
       }
     },
     "error": {
       "invalid_config": "Check connection settings and values.",
-      "invalid_legacy": "Select the previous automation and enable helper."
+      "invalid_legacy": "Select the previous automation and enable helper.",
+      "no_evcc": "No EVCC found. Enter its local address.",
+      "cannot_connect_evcc": "Cannot connect to EVCC.",
+      "invalid_evcc_url": "Enter an HTTP(S) address without credentials or URL parameters.",
+      "invalid_evcc": "The address did not return a valid EVCC system state.",
+      "evcc_auth_required": "The EVCC API requires authentication, which is currently unsupported.",
+      "no_batteries": "Configure a home battery in EVCC first.",
+      "invalid_batteries": "EVCC returned missing or duplicate battery identifiers.",
+      "invalid_battery": "Select a battery from the list."
     }
   },
   "selector": {
@@ -70,6 +114,11 @@
       "options": {
         "new": "New installation",
         "existing": "Replace existing script controller"
+      }
+    },
+    "evcc_instance": {
+      "options": {
+        "manual": "Enter manually"
       }
     }
   }

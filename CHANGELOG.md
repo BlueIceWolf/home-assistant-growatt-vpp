@@ -1,5 +1,13 @@
 # Änderungen
 
+## 0.1.2
+
+- Automatische Erkennung von EVCC-Instanzen über mDNS bei der Einrichtung.
+- Batterien werden aus EVCC gelesen; bei mehreren Speichern erscheint eine Auswahl.
+- Manuelle Adresseingabe bleibt verfügbar, auch ohne Netzwerkerkennung.
+- EVCC-Erkennung und Batterieauswahl sind auch über die Optionen erreichbar.
+- Verbindung und Batteriekennungen werden vor dem Speichern geprüft.
+
 ## 0.1.1
 
 - Auswahl zwischen Neuinstallation und Übernahme einer bestehenden Skriptregelung.

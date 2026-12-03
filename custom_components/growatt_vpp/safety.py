@@ -3,7 +3,7 @@ import math
 from urllib.parse import urlsplit
 
 
-def validate_config(config):
+def validate_config(config, require_evcc=True):
     if config.get("installation_mode", "existing") not in ("new", "existing"):
         raise ValueError("Invalid installation mode")
     host = config.get("host", "")
@@ -18,6 +18,8 @@ def validate_config(config):
     # NightGuard's tested 9/10/13% policy is fixed. Do not expose a false reserve option.
     if config.get("min_soc", 10) != 10:
         raise ValueError("Only the commissioned 10% reserve is supported")
+    if not require_evcc:
+        return
     url = urlsplit(config["evcc_url"])
     if url.scheme not in ("http", "https") or not url.hostname or url.username or url.password or url.fragment:
         raise ValueError("Invalid EVCC URL; credentials in URLs are unsupported")

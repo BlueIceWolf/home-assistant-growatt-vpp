@@ -9,8 +9,7 @@
           "host": "Modbus-Host",
           "port": "Modbus-Port",
           "unit": "Modbus-Geräteadresse",
-          "evcc_url": "EVCC-Status-URL (mit /api/state)",
-          "device": "EVCC-Batteriename",
+          "evcc_url": "EVCC-Adresse (leer lassen für automatische Suche)",
           "installation_mode": "Installationsart"
         }
       },
@@ -22,11 +21,34 @@
           "legacy_enable": "Bisheriger Growatt-Freigabehelfer",
           "migration_confirmed": "Migration abgeschlossen: alte Regelung zurückgegeben, Automatiken aus; Geräteprofil geprüft"
         }
+      },
+      "evcc": {
+        "title": "EVCC-Verbindung",
+        "description": "Eine EVCC-Instanz auswählen oder deren lokale Adresse eingeben.",
+        "data": {
+          "instance": "EVCC-Instanz",
+          "evcc_url": "EVCC-Adresse manuell"
+        }
+      },
+      "battery": {
+        "title": "Hausspeicher",
+        "description": "EVCC stellt mehrere Batterien bereit. Den Speicher dieses Wechselrichters auswählen.",
+        "data": {
+          "device": "Batterie"
+        }
       }
     },
     "error": {
       "invalid_config": "Bitte Verbindung und Eingabewerte prüfen.",
-      "invalid_legacy": "Bitte bisherige Automation und Freigabehelfer auswählen."
+      "invalid_legacy": "Bitte bisherige Automation und Freigabehelfer auswählen.",
+      "no_evcc": "Keine EVCC-Instanz gefunden. Bitte die lokale Adresse eingeben.",
+      "cannot_connect_evcc": "EVCC ist unter dieser Adresse nicht erreichbar.",
+      "invalid_evcc_url": "Bitte eine HTTP(S)-Adresse ohne Zugangsdaten oder URL-Parameter eingeben.",
+      "invalid_evcc": "Die Adresse liefert keinen gültigen EVCC-Systemzustand.",
+      "evcc_auth_required": "Die EVCC-API verlangt eine Anmeldung. Diese wird derzeit nicht unterstützt.",
+      "no_batteries": "Bitte zuerst einen Hausspeicher in EVCC einrichten.",
+      "invalid_batteries": "Die EVCC-Batteriekennungen fehlen oder sind nicht eindeutig.",
+      "invalid_battery": "Bitte eine Batterie aus der Liste auswählen."
     },
     "abort": {
       "single_instance_allowed": "Es ist nur eine Growatt-VPP-Instanz pro HA-Installation möglich."
@@ -41,8 +63,7 @@
           "host": "Modbus-Host",
           "port": "Modbus-Port",
           "unit": "Modbus-Geräteadresse",
-          "evcc_url": "EVCC-Status-URL (mit /api/state)",
-          "device": "EVCC-Batteriename",
+          "evcc_url": "EVCC-Adresse (leer lassen für automatische Suche)",
           "max_charge_w": "Maximale angeforderte Ladeleistung (W)",
           "max_soc": "Obere Grenze für angefordertes Netzladen (%)",
           "grid_sensor": "Optionaler Netzleistungssensor (+ Bezug / − Einspeisung)",
@@ -58,11 +79,34 @@
           "legacy_enable": "Bisheriger Growatt-Freigabehelfer",
           "migration_confirmed": "Migration abgeschlossen: alte Regelung zurückgegeben, Automatiken aus; Geräteprofil geprüft"
         }
+      },
+      "evcc": {
+        "title": "EVCC-Verbindung",
+        "description": "Eine EVCC-Instanz auswählen oder deren lokale Adresse eingeben.",
+        "data": {
+          "instance": "EVCC-Instanz",
+          "evcc_url": "EVCC-Adresse manuell"
+        }
+      },
+      "battery": {
+        "title": "Hausspeicher",
+        "description": "EVCC stellt mehrere Batterien bereit. Den Speicher dieses Wechselrichters auswählen.",
+        "data": {
+          "device": "Batterie"
+        }
       }
     },
     "error": {
       "invalid_config": "Bitte Verbindung und Eingabewerte prüfen.",
-      "invalid_legacy": "Bitte bisherige Automation und Freigabehelfer auswählen."
+      "invalid_legacy": "Bitte bisherige Automation und Freigabehelfer auswählen.",
+      "no_evcc": "Keine EVCC-Instanz gefunden. Bitte die lokale Adresse eingeben.",
+      "cannot_connect_evcc": "EVCC ist unter dieser Adresse nicht erreichbar.",
+      "invalid_evcc_url": "Bitte eine HTTP(S)-Adresse ohne Zugangsdaten oder URL-Parameter eingeben.",
+      "invalid_evcc": "Die Adresse liefert keinen gültigen EVCC-Systemzustand.",
+      "evcc_auth_required": "Die EVCC-API verlangt eine Anmeldung. Diese wird derzeit nicht unterstützt.",
+      "no_batteries": "Bitte zuerst einen Hausspeicher in EVCC einrichten.",
+      "invalid_batteries": "Die EVCC-Batteriekennungen fehlen oder sind nicht eindeutig.",
+      "invalid_battery": "Bitte eine Batterie aus der Liste auswählen."
     }
   },
   "selector": {
@@ -70,6 +114,11 @@
       "options": {
         "new": "Neuinstallation",
         "existing": "Bestehende Skriptregelung übernehmen"
+      }
+    },
+    "evcc_instance": {
+      "options": {
+        "manual": "Manuell eingeben"
       }
     }
   }

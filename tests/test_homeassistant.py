@@ -34,6 +34,12 @@ class HATests(unittest.IsolatedAsyncioTestCase):
         self.network.start()
         self.addCleanup(self.network.stop)
         self.c.async_request_refresh = AsyncMock()
+        self.api = patch.object(config_flow, "async_load_batteries", AsyncMock(return_value={"db:2":"Test battery"}))
+        self.discovery = patch.object(config_flow, "async_find_evcc", AsyncMock(return_value=[]))
+        self.api.start()
+        self.discovery.start()
+        self.addCleanup(self.api.stop)
+        self.addCleanup(self.discovery.stop)
 
     def migrated(self):
         self.c.settings.update(migration_confirmed=True, legacy_automation="automation.old", legacy_enable="input_boolean.old")
@@ -60,6 +66,75 @@ class HATests(unittest.IsolatedAsyncioTestCase):
         with patch.object(flow, "_async_current_entries", return_value=[]):
             result = await flow.async_step_user({**self.entry.data, "unit": 0})
         self.assertEqual(result["errors"], {"base": "invalid_config"})
+
+    def flow(self):
+        flow = config_flow.GrowattFlow()
+        flow.hass = self.hass
+        flow.context = {"source":"user"}
+        flow._async_current_entries = lambda: []
+        return flow
+
+    async def test_single_evcc_and_battery_are_detected_without_ids(self):
+        flow = self.flow()
+        data = {key:value for key,value in self.entry.data.items() if key not in ("evcc_url","device")}
+        with patch.object(config_flow,"async_find_evcc",AsyncMock(return_value=[{"url":"http://detected.invalid:7070/api/state","batteries":{"actual-battery":"Growatt"}}])):
+            result = await flow.async_step_user(data)
+        self.assertEqual(result["type"],"create_entry")
+        self.assertEqual(result["data"]["device"],"actual-battery")
+        self.assertEqual(result["data"]["evcc_url"],"http://detected.invalid:7070/api/state")
+
+    async def test_multiple_instances_require_selection(self):
+        flow = self.flow()
+        data = {key:value for key,value in self.entry.data.items() if key not in ("evcc_url","device")}
+        instances = [{"url":"http://first.invalid:7070/api/state","batteries":{"first":"First"}},
+                     {"url":"http://second.invalid:7070/api/state","batteries":{"second":"Second"}}]
+        with patch.object(config_flow,"async_find_evcc",AsyncMock(return_value=instances)):
+            result = await flow.async_step_user(data)
+        self.assertEqual(result["step_id"],"evcc")
+        result = await flow.async_step_evcc({"instance":instances[1]["url"]})
+        self.assertEqual(result["data"]["device"],"second")
+
+    async def test_multiple_batteries_are_not_guessed(self):
+        flow = self.flow()
+        with patch.object(config_flow,"async_load_batteries",AsyncMock(return_value={"one":"First","two":"Second"})):
+            result = await flow.async_step_user(dict(self.entry.data))
+        self.assertEqual(result["step_id"],"battery")
+        bad = await flow.async_step_battery({"device":"missing"})
+        self.assertEqual(bad["errors"]["base"],"invalid_battery")
+        result = await flow.async_step_battery({"device":"two"})
+        self.assertEqual(result["data"]["device"],"two")
+
+    async def test_no_discovery_keeps_manual_address_available(self):
+        flow = self.flow()
+        data = {key:value for key,value in self.entry.data.items() if key not in ("evcc_url","device")}
+        result = await flow.async_step_user(data)
+        self.assertEqual(result["step_id"],"evcc")
+        self.assertEqual(result["errors"]["base"],"no_evcc")
+        result = await flow.async_step_evcc({"evcc_url":"manual.invalid:7070"})
+        self.assertEqual(result["data"]["evcc_url"],"http://manual.invalid:7070/api/state")
+
+    async def test_bad_manual_endpoint_stays_in_evcc_step(self):
+        flow = self.flow()
+        with patch.object(config_flow,"async_load_batteries",AsyncMock(side_effect=config_flow.EvccDiscoveryError("no_batteries"))):
+            result = await flow.async_step_user(dict(self.entry.data))
+        self.assertEqual(result["step_id"],"evcc")
+        self.assertEqual(result["errors"]["base"],"no_batteries")
+
+    async def test_existing_installation_discovers_evcc_before_legacy_step(self):
+        flow = self.flow()
+        data = {key:value for key,value in self.entry.data.items() if key not in ("evcc_url","device")}
+        with patch.object(config_flow,"async_find_evcc",AsyncMock(return_value=[{"url":"http://detected.invalid/api/state","batteries":{"actual":"Battery"}}])):
+            result = await flow.async_step_user({**data,"installation_mode":"existing"})
+        self.assertEqual(result["step_id"],"legacy")
+        self.assertEqual(flow._pending["device"],"actual")
+
+    async def test_options_can_rediscover_evcc(self):
+        flow = config_flow.GrowattOptions()
+        flow.hass = self.hass
+        with patch.object(config_flow.GrowattOptions,"config_entry",property(lambda s:self.entry)), patch.object(config_flow,"async_find_evcc",AsyncMock(return_value=[{"url":"http://new.invalid/api/state","batteries":{"new-device":"Battery"}}])):
+            result = await flow.async_step_init({**DEFAULTS,**self.entry.data,"installation_mode":"new","evcc_url":""})
+        self.assertEqual(result["type"],"create_entry")
+        self.assertEqual(result["data"]["device"],"new-device")
 
     async def test_single_instance(self):
         flow = config_flow.GrowattFlow()

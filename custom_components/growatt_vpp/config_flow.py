@@ -5,6 +5,7 @@ from homeassistant.core import callback
 from homeassistant.helpers import selector
 from .const import DOMAIN, DEFAULTS
 from .safety import validate_config
+from .evcc_discovery import EvccDiscoveryError, async_find_evcc, async_load_batteries, state_url
 
 
 def schema(values, options=False):
@@ -14,8 +15,7 @@ def schema(values, options=False):
         vol.Required("host", default=values.get("host", "")): str,
         vol.Required("port", default=values.get("port", 502)): vol.All(vol.Coerce(int), vol.Range(min=1, max=65535)),
         vol.Required("unit", default=values.get("unit", 3)): vol.All(vol.Coerce(int), vol.Range(min=1, max=247)),
-        vol.Required("evcc_url", default=values.get("evcc_url", "")): str,
-        vol.Required("device", default=values.get("device", "db:2")): str,
+        vol.Optional("evcc_url", default=values.get("evcc_url", "")): str,
     }
     if options:
         fields.update({
@@ -44,7 +44,77 @@ def validate_legacy(values):
         raise ValueError("Missing legacy controls")
 
 
-class GrowattFlow(config_entries.ConfigFlow, domain=DOMAIN):
+class EvccSelection:
+    """Shared, read-only EVCC discovery and battery selection for both flows."""
+
+    async def _async_connect_evcc(self):
+        self._instances = {}
+        self._evcc_error = None
+        if self._pending.get("evcc_url", "").strip():
+            try:
+                self._pending["evcc_url"] = state_url(self._pending["evcc_url"])
+                self._batteries = await async_load_batteries(self.hass, self._pending["evcc_url"])
+            except EvccDiscoveryError as exc:
+                self._evcc_error = exc.code
+                return await self.async_step_evcc()
+            return await self._async_choose_battery()
+        instances = await async_find_evcc(self.hass)
+        self._instances = {item["url"]: item["batteries"] for item in instances}
+        if len(self._instances) == 1:
+            self._pending["evcc_url"], self._batteries = next(iter(self._instances.items()))
+            return await self._async_choose_battery()
+        if not self._instances:
+            self._evcc_error = "no_evcc"
+        return await self.async_step_evcc()
+
+    async def async_step_evcc(self, user_input=None):
+        errors = {}
+        if getattr(self, "_evcc_error", None):
+            errors["base"] = self._evcc_error
+            self._evcc_error = None
+        if user_input is not None:
+            manual = user_input.get("evcc_url", "").strip()
+            chosen = user_input.get("instance")
+            if not manual and chosen in self._instances:
+                self._pending["evcc_url"] = chosen
+                self._batteries = self._instances[chosen]
+                return await self._async_choose_battery()
+            try:
+                self._pending["evcc_url"] = state_url(manual)
+                self._batteries = await async_load_batteries(self.hass, self._pending["evcc_url"])
+            except EvccDiscoveryError as exc:
+                errors["base"] = exc.code
+            else:
+                return await self._async_choose_battery()
+        fields = {}
+        if self._instances:
+            fields[vol.Required("instance")] = selector.SelectSelector(selector.SelectSelectorConfig(
+                options=[*self._instances, "manual"], translation_key="evcc_instance", mode=selector.SelectSelectorMode.DROPDOWN))
+        default = (user_input or {}).get("evcc_url", self._pending.get("evcc_url", ""))
+        fields[vol.Optional("evcc_url", default=default)] = str
+        return self.async_show_form(step_id="evcc", data_schema=vol.Schema(fields), errors=errors)
+
+    async def _async_choose_battery(self):
+        if len(self._batteries) == 1:
+            self._pending["device"] = next(iter(self._batteries))
+            return await self._async_complete()
+        return await self.async_step_battery()
+
+    async def async_step_battery(self, user_input=None):
+        errors = {}
+        if user_input is not None:
+            if user_input.get("device") not in self._batteries:
+                errors["base"] = "invalid_battery"
+            else:
+                self._pending["device"] = user_input["device"]
+                return await self._async_complete()
+        options = [{"value": name, "label": label} for name, label in self._batteries.items()]
+        fields = vol.Schema({vol.Required("device"): selector.SelectSelector(
+            selector.SelectSelectorConfig(options=options, mode=selector.SelectSelectorMode.DROPDOWN))})
+        return self.async_show_form(step_id="battery", data_schema=fields, errors=errors)
+
+
+class GrowattFlow(EvccSelection, config_entries.ConfigFlow, domain=DOMAIN):
     VERSION = 1
 
     async def async_step_user(self, user_input=None):
@@ -54,15 +124,19 @@ class GrowattFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             user_input = {"installation_mode": "new", **user_input}
             try:
-                validate_config({**DEFAULTS, **user_input})
+                validate_config({**DEFAULTS, **user_input}, require_evcc=False)
             except (ValueError, KeyError, TypeError):
                 errors["base"] = "invalid_config"
             else:
-                if user_input["installation_mode"] == "existing":
-                    self._pending = user_input
-                    return await self.async_step_legacy()
-                return self.async_create_entry(title="Growatt SPA VPP", data=clean_new_installation(user_input))
+                self._pending = user_input
+                return await self._async_connect_evcc()
         return self.async_show_form(step_id="user", data_schema=schema(user_input or {**DEFAULTS, "installation_mode": "new"}), errors=errors)
+
+    async def _async_complete(self):
+        validate_config({**DEFAULTS, **self._pending})
+        if self._pending["installation_mode"] == "existing":
+            return await self.async_step_legacy()
+        return self.async_create_entry(title="Growatt SPA VPP", data=clean_new_installation(self._pending))
 
     async def async_step_legacy(self, user_input=None):
         errors = {}
@@ -81,21 +155,25 @@ class GrowattFlow(config_entries.ConfigFlow, domain=DOMAIN):
         return GrowattOptions()
 
 
-class GrowattOptions(config_entries.OptionsFlow):
+class GrowattOptions(EvccSelection, config_entries.OptionsFlow):
     async def async_step_init(self, user_input=None):
         values = {**DEFAULTS, **self.config_entry.data, **self.config_entry.options}
         errors = {}
         if user_input is not None:
             try:
-                validate_config({**DEFAULTS, **user_input})
+                validate_config({**DEFAULTS, **user_input}, require_evcc=False)
             except (ValueError, KeyError, TypeError):
                 errors["base"] = "invalid_config"
             else:
-                if user_input.get("installation_mode", "existing") == "existing":
-                    self._pending = user_input
-                    return await self.async_step_legacy()
-                return self.async_create_entry(title="", data=clean_new_installation(user_input))
+                self._pending = user_input
+                return await self._async_connect_evcc()
         return self.async_show_form(step_id="init", data_schema=self.add_suggested_values_to_schema(schema(values, True), values), errors=errors)
+
+    async def _async_complete(self):
+        validate_config({**DEFAULTS, **self._pending})
+        if self._pending.get("installation_mode", "existing") == "existing":
+            return await self.async_step_legacy()
+        return self.async_create_entry(title="", data=clean_new_installation(self._pending))
 
     async def async_step_legacy(self, user_input=None):
         values = {**DEFAULTS, **self.config_entry.data, **self.config_entry.options}
