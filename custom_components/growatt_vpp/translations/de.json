@@ -1,10 +1,10 @@
 {
-  "title": "Growatt VPP (SPA)",
+  "title": "Growatt VPP",
   "config": {
     "step": {
       "user": {
-        "title": "Growatt SPA VPP",
-        "description": "Die Integration startet ohne Schreibfreigabe. Unterstützt wird das dokumentierte SPA-Profil DTC 3725, YA1.0 / ZDAA-0008. EVCC plant, diese Integration führt aus.",
+        "title": "Growatt VPP",
+        "description": "Familie, Firmware und BDC-Nennleistung werden automatisch ausgelesen. Funktionen werden je geprüftem Geräteprofil freigegeben. Andere Familien bleiben im Lesebetrieb. EVCC plant, diese Integration führt aus.",
         "data": {
           "host": "Modbus-Host",
           "port": "Modbus-Port",

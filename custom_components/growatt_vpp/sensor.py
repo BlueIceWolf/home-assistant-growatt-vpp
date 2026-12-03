@@ -37,4 +37,4 @@ class GrowattSensor(GrowattEntity, SensorEntity):
         if self.key != "status":
             return None
         data = self.coordinator.data or {}
-        return {key: data.get(key) for key in ("ok", "recoverable", "stop_required", "control_version", "night_reason", "last_read_issue")}
+        return {key: data.get(key) for key in ("ok", "recoverable", "stop_required", "control_version", "night_reason", "last_read_issue", "hardware")}

@@ -14,21 +14,33 @@ def observe(config, root):
     with (root / "growatt_vpp_state.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         client = engine.Modbus(config["host"], unit=config["unit"], port=config["port"])
-        raw = client.read(1009, 6, 4)
-        return {"ok": True, "status": "Beobachtung: keine Schreibfreigabe", "soc": raw[5],
-                "charge_w": engine.u32(raw[2:4]) * .1, "discharge_w": engine.u32(raw[:2]) * .1,
-                "dc_w": engine.s32(client.read(31200, 2, 4)) * .1,
-                "owned": False, "night_sleep": False, "command": 0}
+        identity = engine.read_identity(client)
+        hardware = engine.hardware_details(identity)
+        # VPP telemetry is shared by the documented families. Legacy AC
+        # measurements are only decoded for the commissioned TL3 BH-UP pair.
+        result = {"ok": True, "status": hardware['issue'] or "Beobachtung: keine Schreibfreigabe",
+                  "hardware": hardware, "owned": False, "night_sleep": False, "command": 0}
+        if identity['dtc'] not in engine.FAMILIES:
+            return result
+        try:
+            soc = client.read(31217, 1, 4)[0]
+            if not 0 <= soc <= 100:
+                raise RuntimeError('Ungültiger Batterie-SoC')
+            result.update(soc=soc, dc_w=engine.s32(client.read(31200, 2, 4)) * .1)
+            if identity['dtc'] in (3725, 3601):
+                raw = client.read(1009, 6, 4)
+                result.update(charge_w=engine.u32(raw[2:4]) * .1, discharge_w=engine.u32(raw[:2]) * .1)
+        except (OSError, RuntimeError) as exc:
+            result.update(ok=False, status='Identifiziert; VPP-Batteriemesswerte nicht verfügbar: ' + str(exc))
+        return result
 
 
 def identify(config, root):
     import fcntl
     with (root / "growatt_vpp_state.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        snapshot = engine.probe(engine.Modbus(config["host"], unit=config["unit"], port=config["port"]))
-        profile = {"charge_test_passed": True, "hold_test_passed": True, "lease_expiry_passed": True,
-                   "dtc": 3725, "firmware_words": [22849,12590,12288,23108,16705,8], "rated_bdc_w": 10000}
-        engine.validate_profile(profile, snapshot)
+        snapshot = engine.read_identity(engine.Modbus(config["host"], unit=config["unit"], port=config["port"]))
+        engine.validate_profile(engine.profile_for(snapshot), snapshot, mode='charge')
         return snapshot
 
 

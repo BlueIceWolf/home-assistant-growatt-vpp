@@ -1,5 +1,13 @@
 # Änderungen
 
+## 0.1.5
+
+- Automatische Familien-, Firmware- und BDC-Erkennung mit tatsächlicher Geräteanzeige.
+- Getrennte Freigaben für Laden, Entladesperre und Ruhemodus je Geräteprofil.
+- SPH-TL3-BH-UP-Profil für geprüftes Laden bis 500 W und Eigenverbrauch ergänzt.
+- Weitere dokumentierte DTC-Familien mit lesender VPP-Diagnose.
+- Aussagekräftige Profilabweichungen und bereinigte Hardwaredaten in der Diagnose.
+
 ## 0.1.4
 
 - Hilfe zur EVCC-Adresse in README und Einrichtungsdialog ergänzt.

@@ -14,6 +14,53 @@ import socket, struct
 from datetime import datetime, timezone
 
 
+# Growatt VPP V2.01, table 3-1. Recognition is separate from commissioning.
+FAMILIES = {
+    3502: 'SPH 3000-6000TL BL', 3735: 'SPA 3000-6000TL BL',
+    3725: 'SPA 4000-10000TL3 BH-UP', 3601: 'SPH 4000-10000TL3 BH-UP',
+    5100: 'MIN 2500-6000TL-XH/XH(P)', 5200: 'MIC/MIN 2500-6000TL-X/X2',
+    5201: 'MIN 7000-10000TL-X/X2', 5400: 'MOD-XH/MID-XH',
+    5601: 'WIT 100KTL3-H', 5800: 'WIS 215KTL3',
+}
+TESTED_FIRMWARE = [22849, 12590, 12288, 23108, 16705, 8]
+
+
+def read_identity(client):
+    dtc = client.read(30000)[0]
+    words = client.read(9, 6)
+    rating = u32(client.read(30026, 2)) * .1
+    family = FAMILIES.get(dtc, f'Unbekannte Growatt-Familie (DTC {dtc})')
+    return {'dtc': dtc, 'family': family, 'firmware': ascii_words(words[:3]),
+            'rated_bdc_w': rating, 'raw': {'firmware': words},
+            'model': f'{family} / BDC {rating / 1000:g} kW'}
+
+
+def profile_for(snapshot):
+    dtc = snapshot['dtc']
+    profile = {'dtc': dtc, 'family': FAMILIES.get(dtc, 'Unbekannt'),
+               'firmware_words': TESTED_FIRMWARE.copy(), 'rated_bdc_w': 10000,
+               'charge_test_passed': dtc in (3725, 3601),
+               'hold_test_passed': dtc == 3725, 'lease_expiry_passed': dtc in (3725, 3601),
+               'sleep_test_passed': dtc == 3725, 'ready_states': (5, 6) if dtc == 3601 else (6,),
+               'max_charge_w': 500 if dtc == 3601 else 10000}
+    return profile
+
+
+def hardware_details(snapshot):
+    profile = profile_for(snapshot)
+    try:
+        validate_profile(profile, snapshot, mode='charge')
+        verified = True
+        issue = None
+    except RuntimeError as exc:
+        verified, issue = False, str(exc)
+    return {key: snapshot[key] for key in ('dtc', 'family', 'model', 'firmware', 'rated_bdc_w')} | {
+        'firmware_words': snapshot['raw']['firmware'], 'control_verified': verified,
+        'hold_verified': verified and profile['hold_test_passed'],
+        'sleep_verified': verified and profile['sleep_test_passed'],
+        'max_charge_w': profile['max_charge_w'] if verified else 0, 'issue': issue}
+
+
 def u32(words):
     return (words[0] & 65535) << 16 | words[1] & 65535
 
@@ -145,13 +192,15 @@ def fresh_evcc(state, now=None, require_exclusive=False):
         raise RuntimeError('EVCC plan is stale or has an invalid timestamp')
 
 
-def validate_profile(profile, snapshot):
-    if profile.get('charge_test_passed') is not True or profile.get('hold_test_passed') is not True or profile.get('lease_expiry_passed') is not True:
-        raise RuntimeError('Hardware commissioning is incomplete; read-only operation only')
+def validate_profile(profile, snapshot, mode='hold'):
+    if profile.get('charge_test_passed') is not True or profile.get('lease_expiry_passed') is not True:
+        raise RuntimeError(f"DTC {snapshot['dtc']}: Familie erkannt, Steuerung noch nicht hardwaregeprüft; nur Beobachtung")
     if snapshot['dtc'] != profile.get('dtc') or snapshot['raw']['firmware'] != profile.get('firmware_words'):
-        raise RuntimeError('Hardware/firmware differs from the tested profile')
+        raise RuntimeError(f"DTC {snapshot['dtc']}: Firmware {snapshot['raw']['firmware']} weicht vom geprüften Profil ab")
     if snapshot['rated_bdc_w'] != profile.get('rated_bdc_w'):
-        raise RuntimeError('BDC rating changed')
+        raise RuntimeError(f"DTC {snapshot['dtc']}: BDC {snapshot['rated_bdc_w']:g} W ist noch nicht geprüft")
+    if mode == 'hold' and profile.get('hold_test_passed') is not True:
+        raise RuntimeError('Entladesperre für dieses Geräteprofil noch nicht hardwaregeprüft')
 
 
 def save(path, state):
@@ -199,7 +248,7 @@ class Controller:
 
     def start(self, mode, target, now):
         snapshot = probe(self.client)
-        validate_profile(self.profile, snapshot)
+        validate_profile(self.profile, snapshot, mode=mode)
         raw = snapshot['raw']
         if raw['authority'] != [0] or raw['remote'][0] != 0:
             raise RuntimeError('Andere VPP-Steuerung ist aktiv')
@@ -233,6 +282,8 @@ class Controller:
             raise ValueError('Messwert oder Sollwert ausserhalb des Bereichs')
         if mode not in ('off', 'normal', 'hold', 'charge'):
             raise ValueError('Unbekannte Betriebsart')
+        if mode == 'hold' and soc > self.config['min_soc'] and not self.profile.get('hold_test_passed'):
+            raise RuntimeError('Entladesperre für dieses Geräteprofil noch nicht hardwaregeprüft')
         if mode == 'off':
             self.release()
             self.state.pop('fault', None)
@@ -428,6 +479,8 @@ class NightGuard:
         self.persist(self.state)
 
     def switch(self, value):
+        if value == 0 and not self.controller.profile.get('sleep_test_passed', False):
+            raise RuntimeError('Ruhemodus für dieses Geräteprofil noch nicht hardwaregeprüft')
         if value not in (0, 1) or self.client.host != self.client.expected_host or self.client.unit != self.client.expected_unit or not self.client.allow_write:
             raise RuntimeError('Speicherregelung: WR-Schalten nicht freigegeben')
         payload = struct.pack('>BHH', 6, 0, value)
@@ -516,7 +569,7 @@ class NightGuard:
                     if self.state.get('standby_kind') == 'hold' else
                     'Ruhemodus: WR aus; Aufwecken bei 9 %, PV oder Ladebeginn')
         if self.state.get('night_waking_since') is not None:
-            if status[0] != 6:
+            if status[0] not in self.controller.profile.get('ready_states', (6,)):
                 if now - self.state['night_waking_since'] > 180:
                     raise RuntimeError('WR nach Aufwecken nicht betriebsbereit')
                 self.store()
@@ -549,8 +602,12 @@ class NightGuard:
                      and measurement['charge_w'] < 100
                      and now >= self.state.get('night_awake_until', 0))
         if can_sleep:
+            if not self.controller.profile.get('sleep_test_passed', False):
+                self.controller.release()
+                self.store()
+                return 'Ruhemodus für dieses Geräteprofil noch nicht hardwaregeprüft; WR bleibt wach'
             self.controller.release()
-            if self.client.read(30000) != [3725] or self.client.read(9, 6) != [22849,12590,12288,23108,16705,8]:
+            if self.client.read(30000) != [self.controller.profile['dtc']] or self.client.read(9, 6) != self.controller.profile['firmware_words']:
                 raise RuntimeError('Speicherregelung: Hardware/Firmware geaendert')
             if self.client.read(30155) != [0]:
                 raise RuntimeError('Speicherregelung nur mit deaktiviertem EPS')
@@ -598,7 +655,7 @@ def run(mode, target, config, root, sensor_values=None):
         check_legacy(root)
         path = root / 'growatt_vpp_native_state.json'
         state = json.loads(path.read_text(encoding='utf-8')) if path.exists() else {}
-        profile = {'model': 'Growatt SPA 10000TL3 BH-UP', 'dtc': 3725, 'firmware_words': [22849, 12590, 12288, 23108, 16705, 8], 'firmware_user_confirmed': 'YA1.0 / YBAB030308 / ZDAA-0008', 'rated_bdc_w': 10000, 'charge_test_passed': True, 'hold_test_passed': True, 'lease_expiry_passed': True, 'lease_expiry_report': 'test-20261123-222737.json', 'lease_expiry_observed_after_s': 65.5, 'charge_report': 'test-20261123-221139.json', 'hold_report': 'test-20261123-222051.json', 'hold_residual_dc_discharge_w': 148.4, 'max_commissioning_charge_w': 1000, 'production_runtime_validated': False}
+        profile = {}
         client = Modbus(config['host'], unit=config['unit'], port=config['port'], allow_write=True)
         client.expected_host, client.expected_unit = config['host'], config['unit']
         controller = Controller(client, state, lambda s: save(path, s), config, profile)
@@ -607,6 +664,13 @@ def run(mode, target, config, root, sensor_values=None):
         result = {'ok': False, 'mode': mode, 'control_version': '2026-11-28.4', 'stop_required': False}
         evcc = {}
         try:
+            identity = read_identity(client)
+            profile = profile_for(identity)
+            controller.profile = profile
+            controller.cap = min(controller.cap, profile['max_charge_w'])
+            result['hardware'] = hardware_details(identity)
+            if mode not in ('off', 'normal'):
+                validate_profile(profile, identity, mode='charge')
             now = time.time()
             previous = state.get('control_last_seen', state.get('night_last_seen', state.get('last_step')))
             state['control_last_seen'] = now

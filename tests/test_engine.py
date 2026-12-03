@@ -103,6 +103,39 @@ class EngineTests(unittest.TestCase):
             self.assertTrue(self.run_step("normal")["ok"])
         self.assertEqual(self.client.writes, [])
 
+    def test_sph_charge_cannot_exceed_commissioned_500w(self):
+        self.client.values[30000] = 3601
+        result = self.run_step('charge', 9000)
+        self.assertTrue(result['ok'], result)
+        self.assertEqual(result['target_w'], 500)
+        self.assertEqual(self.client.values[30409], 5)
+        self.client.charge = 400
+        self.now += 20
+        self.assertTrue(self.run_step('charge', 9000)['ok'])
+        self.assertLessEqual(self.client.values[30409], 5)
+
+    def test_sph_evcc_reserve_never_sends_unvalidated_stop(self):
+        self.client.values[30000] = 3601
+        self.client.soc = 10
+        result = self.run_step()
+        self.assertTrue(result['ok'], result)
+        self.assertIn('noch nicht hardwaregeprüft', result['status'])
+        self.assertFalse(result['night_sleep'])
+        self.assertEqual(self.client.writes, [])
+
+    def test_sph_manual_hold_is_rejected_without_writes(self):
+        self.client.values[30000] = 3601
+        result = self.run_step('hold')
+        self.assertFalse(result['ok'])
+        self.assertEqual(self.client.writes, [])
+
+    def test_uncommissioned_family_cannot_write_from_runtime(self):
+        self.client.values[30000] = 5400
+        result = self.run_step('charge', 500)
+        self.assertFalse(result['ok'])
+        self.assertFalse(result['hardware']['control_verified'])
+        self.assertEqual(self.client.writes, [])
+
     def test_hold_preserves_energy_at_high_soc(self):
         self.data = plan(self.now, "hold")
         self.assertTrue(self.run_step()["night_sleep"])

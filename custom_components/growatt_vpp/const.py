@@ -1,4 +1,4 @@
-"""Configuration of the port; the hardware profile is intentionally narrow."""
+"""Connection defaults; hardware capabilities are selected from measured identity."""
 DOMAIN = "growatt_vpp"
 PLATFORMS = ["sensor", "binary_sensor", "switch", "select", "number"]
 MODES = {"Eigenverbrauch": "normal", "EVCC-Empfehlung": "evcc", "Entladesperre": "hold", "Laden": "charge"}

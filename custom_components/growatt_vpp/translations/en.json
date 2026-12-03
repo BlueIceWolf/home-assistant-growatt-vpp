@@ -1,10 +1,10 @@
 {
-  "title": "Growatt VPP (SPA)",
+  "title": "Growatt VPP",
   "config": {
     "step": {
       "user": {
-        "title": "Growatt SPA VPP",
-        "description": "Starts without write permission. Only the documented SPA DTC 3725 / YA1.0 / ZDAA-0008 profile is supported.",
+        "title": "Growatt VPP",
+        "description": "The inverter family, firmware and battery converter rating are read automatically. Features are enabled separately for tested profiles. Other families remain read-only. EVCC plans; this integration executes.",
         "data": {
           "host": "Modbus host",
           "port": "Modbus port",

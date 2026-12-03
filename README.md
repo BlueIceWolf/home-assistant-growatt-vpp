@@ -5,18 +5,37 @@
   <img src="custom_components/growatt_vpp/brand/logo@2x.png" alt="Growatt VPP" width="420">
 </picture>
 
-Lokale Batteriesteuerung für den Growatt SPA über Modbus und den EVCC-Optimizer. EVCC erstellt den Ladeplan; die Integration steuert Ladeleistung, Energiereservierung und Eigenverbrauch.
+Lokale Batteriesteuerung für Growatt-Wechselrichter über Modbus und den EVCC-Optimizer. EVCC erstellt den Ladeplan; die Integration steuert Ladeleistung, Energiereservierung und Eigenverbrauch.
 
-**Status:** Experimentelle Version 0.1.4.
+**Status:** Experimentelle Version 0.1.5.
 
 ## Voraussetzungen
 
 - Home Assistant ab 2026.12
-- Growatt SPA 10000TL3 BH-UP mit DTC 3725 und Firmware YA1.0 / YBAB030308 / ZDAA-0008
+- Growatt mit erreichbaren VPP-Registern; Funktionsumfang gemäß Geräteprofil
 - Modbus-TCP-Verbindung, beispielsweise über ein TCP/RTU-Gateway
 - EVCC mit aktiviertem Optimizer und erreichbarer Status-API
 
-Andere Geräte- und Firmwareprofile werden derzeit nicht unterstützt.
+## Gerätefamilien
+
+Die Familie wird über die ausgelesene DTC-Kennung erkannt. Firmware und BDC-Nennleistung werden zusätzlich geprüft. Gleiche Familie bedeutet keine automatische Freigabe sämtlicher Modelle und Firmwarestände.
+
+| Familie | DTC | Verfügbare Funktionen |
+| --- | --- | --- |
+| SPA 4000–10000TL3 BH-UP | 3725 | Geprüftes 10-kW-Profil: bisherige Regelung einschließlich Ruhemodus |
+| SPH 4000–10000TL3 BH-UP | 3601 | Geprüftes 10-kW-Profil: Beobachtung, Eigenverbrauch und Laden bis 500 W; Entladesperre und Ruhemodus noch gesperrt |
+| SPH 3000–6000TL BL | 3502 | Erkennung und lesende VPP-Diagnose |
+| SPA 3000–6000TL BL | 3735 | Erkennung und lesende VPP-Diagnose |
+| MIN 2500–6000TL-XH/XH(P) | 5100 | Erkennung und lesende VPP-Diagnose |
+| MIC/MIN 2500–6000TL-X/X2 | 5200 | Erkennung und lesende VPP-Diagnose |
+| MIN 7000–10000TL-X/X2 | 5201 | Erkennung und lesende VPP-Diagnose |
+| MOD-XH/MID-XH | 5400 | Erkennung und lesende VPP-Diagnose |
+| WIT 100KTL3-H | 5601 | Erkennung und lesende VPP-Diagnose |
+| WIS 215KTL3 | 5800 | Erkennung und lesende VPP-Diagnose |
+
+Die beiden freigegebenen 10-kW-Profile verwenden die Firmwarewörter `[22849, 12590, 12288, 23108, 16705, 8]`. Abweichende Firmware, andere Nennleistungen und unbekannte DTC-Kennungen bleiben lesend. Bei nicht verfügbaren VPP-Batterieregistern bleibt die Gerätekennung sichtbar; Messwerte werden nicht aus einer anderen Registerfamilie übernommen.
+
+Die Profilfreigaben für Laden, Entladesperre und Ruhemodus sind getrennt. Beim SPH wurde eine 500-W-Ladeanforderung mit einminütiger Freigabe geprüft. Der natürliche Reservezyklus von 9 auf 13 % und der Ruhe-/Wiederanlauf sind dort noch nicht bestätigt.
 
 ## Funktionen
 
@@ -25,19 +44,19 @@ Andere Geräte- und Firmwareprofile werden derzeit nicht unterstützt.
 - Eigenverbrauch, EVCC-Empfehlung, Entladesperre und manuelles Laden
 - Einstellbare Ladeobergrenze und oberer SoC für Netzladen
 - PV-Vorrang und Energiereservierung nach EVCC-Ladeplan
-- Ruhemodus bei 10 % Reserve, Aufwecken bei 9 % und vor geplantem Ladebeginn
+- Bei freigegebenem Ruheprofil: Ruhemodus bei 10 % Reserve, Aufwecken bei 9 % und vor geplantem Ladebeginn
 - Anzeige von Ladezustand, Lade-/Entladeleistung, DC-Leistung, Sollwert und Regelungsstatus
 - Überwachung von Verbindung, Schreibbestätigung und konkurrierender Steuerung
 
-Entladen erfolgt über den Eigenverbrauchsbetrieb des Wechselrichters. Die Reserve- und Rampenparameter sind fest vorgegeben.
+Entladen erfolgt über den Eigenverbrauchsbetrieb des Wechselrichters. Die Reserve- und Rampenparameter sind fest vorgegeben. Die Ladeanforderung wird zusätzlich auf die Obergrenze des geprüften Profils begrenzt; diese steht in den Attributen des Statussensors.
 
 ## Installation
 
 ### Marketplace
 
 1. Unter **Einstellungen → Marketplace → Über Link hinzufügen** dieses Repository eintragen: `https://github.com/BlueIceWolf/home-assistant-growatt-vpp`.
-2. Als Typ **Integration** wählen und **Growatt VPP (SPA)** installieren.
-3. Unter **Einstellungen → Geräte & Dienste → Integration hinzufügen** nach **Growatt VPP (SPA)** suchen.
+2. Als Typ **Integration** wählen und **Growatt VPP** installieren.
+3. Unter **Einstellungen → Geräte & Dienste → Integration hinzufügen** nach **Growatt VPP** suchen.
 
 Das Integrationssymbol wird mitinstalliert und in den Geräte-, Integrations- und Marketplace-Ansichten verwendet. Bei einem Update Home Assistant neu starten; falls noch ein altes Platzhalterbild erscheint, die Browseransicht neu laden.
 
