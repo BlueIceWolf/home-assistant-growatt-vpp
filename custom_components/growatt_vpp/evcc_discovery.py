@@ -6,7 +6,7 @@ from urllib.parse import urlsplit, urlunsplit
 import aiohttp
 from homeassistant.components import zeroconf
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from zeroconf import ServiceStateChange
+from zeroconf import IPVersion, ServiceStateChange
 from zeroconf.asyncio import AsyncServiceBrowser, AsyncServiceInfo
 
 SERVICE = "_http._tcp.local."
@@ -84,7 +84,16 @@ def url_from_service(info):
     host = (info.server or "").rstrip(".")
     if not host or not isinstance(info.port, int) or not 1 <= info.port <= 65535:
         raise EvccDiscoveryError("invalid_evcc_url")
-    bracketed = f"[{host}]" if ":" in host else host
+    # Store a resolved HTTP endpoint so the original urllib-based control loop
+    # does not depend on OS-level .local resolution after configuration.
+    local_host = host
+    if hasattr(info, "parsed_addresses"):
+        addresses = info.parsed_addresses(IPVersion.V4Only)
+        if not addresses:
+            addresses = info.parsed_scoped_addresses(IPVersion.V6Only)
+        if addresses:
+            local_host = addresses[0]
+    bracketed = f"[{local_host}]" if ":" in local_host else local_host
     # Use the announced local endpoint, never the advertised external_url.
     base = f"http://{bracketed}:{info.port}"
     internal = (info.properties or {}).get(b"internal_url")
@@ -97,7 +106,13 @@ def url_from_service(info):
         try:
             parsed = urlsplit(state_url(internal))
             if parsed.hostname and parsed.hostname.rstrip(".").lower() == host.lower():
-                base = internal
+                # HTTPS must retain its hostname for certificate verification.
+                # For HTTP keep path/port but use the resolved local address.
+                if parsed.scheme == "https":
+                    base = internal
+                else:
+                    netloc = bracketed + (f":{parsed.port}" if parsed.port is not None else "")
+                    base = urlunsplit((parsed.scheme, netloc, parsed.path, "", ""))
         except (ValueError, TypeError):
             pass
     return state_url(base)

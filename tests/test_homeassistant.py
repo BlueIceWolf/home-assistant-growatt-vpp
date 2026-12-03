@@ -91,7 +91,7 @@ class HATests(unittest.IsolatedAsyncioTestCase):
         with patch.object(config_flow,"async_find_evcc",AsyncMock(return_value=instances)):
             result = await flow.async_step_user(data)
         self.assertEqual(result["step_id"],"evcc")
-        result = await flow.async_step_evcc({"instance":instances[1]["url"]})
+        result = await flow.async_step_evcc({"instance":instances[1]["url"],"evcc_url":"http://stale-manual.invalid"})
         self.assertEqual(result["data"]["device"],"second")
 
     async def test_multiple_batteries_are_not_guessed(self):

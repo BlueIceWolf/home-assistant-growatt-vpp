@@ -75,7 +75,7 @@ class EvccSelection:
         if user_input is not None:
             manual = user_input.get("evcc_url", "").strip()
             chosen = user_input.get("instance")
-            if not manual and chosen in self._instances:
+            if chosen in self._instances:
                 self._pending["evcc_url"] = chosen
                 self._batteries = self._instances[chosen]
                 return await self._async_choose_battery()

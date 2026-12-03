@@ -50,6 +50,14 @@ class ParsingTests(unittest.TestCase):
         info = SimpleNamespace(server="evcc-test.local.",port=7070,properties={b"internal_url":b"http://foreign.invalid"})
         self.assertEqual(module.url_from_service(info),"http://evcc-test.local:7070/api/state")
 
+    def test_http_endpoint_uses_mdns_resolved_address(self):
+        from ipaddress import IPv4Address
+        address = str(IPv4Address(3221225985))  # documentation-only test address
+        info = SimpleNamespace(server="evcc-test.local.",port=7070,properties={},parsed_addresses=lambda version:[address])
+        self.assertEqual(module.url_from_service(info),f"http://{address}:7070/api/state")
+        info.properties[b"internal_url"] = b"http://evcc-test.local:7070/prefix"
+        self.assertEqual(module.url_from_service(info),f"http://{address}:7070/prefix/api/state")
+
 
 class Response:
     def __init__(self,status,body):
