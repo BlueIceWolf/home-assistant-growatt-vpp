@@ -143,6 +143,22 @@ class HATests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(data["owned"])
         self.assertTrue(data["night_sleep"])
 
+    async def test_cancellation_keeps_lock_until_worker_finished(self):
+        future = asyncio.get_running_loop().create_future()
+        with patch.object(self.hass, "async_add_executor_job", return_value=future):
+            task = asyncio.create_task(self.c._async_update_data())
+            await asyncio.sleep(0)
+            self.assertTrue(self.c.lock.locked())
+            task.cancel()
+            await asyncio.sleep(0)
+            self.assertFalse(task.done())
+            self.assertTrue(self.c.lock.locked())
+            self.assertFalse(future.cancelled())
+            future.set_result(False)
+            with self.assertRaises(asyncio.CancelledError):
+                await task
+        self.assertFalse(self.c.lock.locked())
+
     async def test_native_setup_and_unload_register_and_remove_platforms(self):
         from types import SimpleNamespace
         import custom_components.growatt_vpp as integration

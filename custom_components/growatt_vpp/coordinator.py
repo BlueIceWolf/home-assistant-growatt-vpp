@@ -1,6 +1,5 @@
 """Single serialized ten-second loop, independent of enabled entities."""
 import asyncio
-from datetime import timedelta
 import logging
 from pathlib import Path
 from homeassistant.exceptions import HomeAssistantError
@@ -49,11 +48,21 @@ class GrowattCoordinator(DataUpdateCoordinator):
             values[field] = {"power": watts} if field == "grid" else watts
         return values
 
+    async def executor(self, function, *args):
+        # Cancelling an asyncio wait does not stop its worker thread. Keep our
+        # serialization lock until that bounded Modbus operation really ends.
+        future = self.hass.async_add_executor_job(function, *args)
+        try:
+            return await asyncio.shield(future)
+        except asyncio.CancelledError:
+            await future
+            raise
+
     async def execute(self, mode, target=0, values=None):
-        result = await self.hass.async_add_executor_job(engine.run, mode, target, self.settings, self.root, values)
+        result = await self.executor(engine.run, mode, target, self.settings, self.root, values)
         # A failed cleanup may retain ownership. Never display it as released merely
         # because an error result does not contain success-path telemetry.
-        result.update(await self.hass.async_add_executor_job(session.native_status, self.root))
+        result.update(await self.executor(session.native_status, self.root))
         return result
 
     async def _async_update_data(self):
@@ -61,7 +70,7 @@ class GrowattCoordinator(DataUpdateCoordinator):
             try:
                 if self.stopping:
                     return self.data or {}
-                pending = await self.hass.async_add_executor_job(session.owned, self.root)
+                pending = await self.executor(session.owned, self.root)
                 if self.enabled or pending:
                     # Interlock failures never produce a write from the new controller.
                     self.interlock()
@@ -79,7 +88,7 @@ class GrowattCoordinator(DataUpdateCoordinator):
                     if result.get("stop_required"):
                         self.enabled = False
                 else:
-                    result = await self.hass.async_add_executor_job(session.observe, self.settings, self.root)
+                    result = await self.executor(session.observe, self.settings, self.root)
                 result["enabled"] = self.enabled
                 return result
             except Exception as exc:
@@ -92,8 +101,8 @@ class GrowattCoordinator(DataUpdateCoordinator):
                 raise HomeAssistantError("Integration wird beendet")
             try:
                 self.interlock()
-                self.identity = await self.hass.async_add_executor_job(session.identify, self.settings, self.root)
-                await self.hass.async_add_executor_job(engine.check_legacy, self.root)
+                self.identity = await self.executor(session.identify, self.settings, self.root)
+                await self.executor(engine.check_legacy, self.root)
             except Exception as exc:
                 raise HomeAssistantError(str(exc)) from exc
             self.enabled = True
@@ -102,7 +111,7 @@ class GrowattCoordinator(DataUpdateCoordinator):
     async def async_disable(self):
         async with self.lock:
             self.enabled = False
-            if await self.hass.async_add_executor_job(session.owned, self.root):
+            if await self.executor(session.owned, self.root):
                 try:
                     self.interlock()
                     result = await self.execute("off")
