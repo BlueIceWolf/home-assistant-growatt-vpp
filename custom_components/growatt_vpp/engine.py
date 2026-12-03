@@ -293,6 +293,10 @@ class Controller:
             raise RuntimeError('Verriegelt: ' + self.state['fault'])
         target = min(target, self.cap)
         if mode == 'charge' and (soc >= self.config['max_soc'] or target == 0):
+            if not self.profile.get('hold_test_passed'):
+                self.release()
+                return ('Eigenverbrauch: Ladegrenze erreicht' if soc >= self.config['max_soc'] else
+                        'Eigenverbrauch: kein Ladeauftrag')
             mode, target = 'hold', 0
         if mode == 'normal' or (mode == 'hold' and soc <= self.config['min_soc']):
             self.release()

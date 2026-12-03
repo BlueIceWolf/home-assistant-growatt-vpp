@@ -1,7 +1,7 @@
 {
   "domain": "growatt_vpp",
   "name": "Growatt VPP",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "config_flow": true,
   "integration_type": "device",
   "iot_class": "local_polling",

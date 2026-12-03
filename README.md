@@ -7,7 +7,7 @@
 
 Lokale Batteriesteuerung für Growatt-Wechselrichter über Modbus und den EVCC-Optimizer. EVCC erstellt den Ladeplan; die Integration steuert Ladeleistung, Energiereservierung und Eigenverbrauch.
 
-**Status:** Experimentelle Version 0.1.6.
+**Status:** Experimentelle Version 0.1.7.
 
 ## Voraussetzungen
 
@@ -48,7 +48,7 @@ Die Profilfreigaben für Laden, Entladesperre und Ruhemodus sind getrennt. Beim 
 - Anzeige von Ladezustand, Lade-/Entladeleistung, DC-Leistung, Sollwert und Regelungsstatus
 - Überwachung von Verbindung, Schreibbestätigung und konkurrierender Steuerung
 
-Entladen erfolgt über den Eigenverbrauchsbetrieb des Wechselrichters. Die Reserve- und Rampenparameter sind fest vorgegeben. Die Ladeanforderung wird zusätzlich auf die Obergrenze des geprüften Profils begrenzt; diese steht in den Attributen des Statussensors.
+Entladen erfolgt über den Eigenverbrauchsbetrieb des Wechselrichters. Die Reserve- und Rampenparameter sind fest vorgegeben. Die Ladeanforderung wird zusätzlich auf die Obergrenze des geprüften Profils begrenzt; diese steht in den Attributen des Statussensors. Beim SPH gibt die Integration nach Erreichen der oberen Ladegrenze oder bei Ladeziel 0 W ihre VPP-Ladefreigabe zurück. Sie wechselt dabei nicht in die noch ungeprüfte VPP-Entladesperre.
 
 ## Installation
 

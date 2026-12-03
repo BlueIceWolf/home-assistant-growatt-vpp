@@ -156,6 +156,35 @@ class EngineTests(unittest.TestCase):
         self.assertFalse(result['ok'])
         self.assertEqual(self.client.writes, [])
 
+    def test_sph_reaching_charge_ceiling_releases_instead_of_entering_hold(self):
+        self.client.values[30000] = 3601
+        self.assertTrue(self.run_step('charge', 500)['ok'])
+        self.now += 10
+        self.client.soc = self.config['max_soc']
+        result = self.run_step('charge', 500)
+        self.assertTrue(result['ok'], result)
+        self.assertFalse(result['owned'])
+        self.assertEqual(self.client.values[30100], 0)
+        self.assertEqual([self.client.values[a] for a in range(30407, 30411)], [0, 0, 0, 0])
+        self.assertIn('Ladegrenze', result['status'])
+
+    def test_sph_zero_charge_request_releases_existing_control(self):
+        self.client.values[30000] = 3601
+        self.run_step('charge', 500)
+        self.now += 10
+        result = self.run_step('charge', 0)
+        self.assertTrue(result['ok'], result)
+        self.assertFalse(result['owned'])
+        self.assertEqual(self.client.values[30407], 0)
+        self.assertIn('kein Ladeauftrag', result['status'])
+
+    def test_sph_charge_at_ceiling_starts_no_control(self):
+        self.client.values[30000] = 3601
+        self.client.soc = self.config['max_soc']
+        result = self.run_step('charge', 500)
+        self.assertTrue(result['ok'], result)
+        self.assertEqual(self.client.writes, [])
+
     def test_uncommissioned_family_cannot_write_from_runtime(self):
         self.client.values[30000] = 5400
         result = self.run_step('charge', 500)

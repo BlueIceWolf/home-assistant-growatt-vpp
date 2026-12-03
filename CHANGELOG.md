@@ -1,5 +1,11 @@
 # Änderungen
 
+## 0.1.7
+
+- SPH gibt bei oberer Ladegrenze oder Ladeziel 0 W die eigene VPP-Steuerung zurück.
+- Kein indirekter Wechsel von Laden in eine noch ungeprüfte VPP-Entladesperre.
+- Regressionstests für laufende Ladung, Ladebeginn am oberen SoC und Ladeziel 0 W.
+
 ## 0.1.6
 
 - Ruhemodus für das geprüfte SPH-TL3-BH-UP-Profil freigegeben.
