@@ -8,6 +8,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
 
 class GrowattEnable(GrowattEntity, SwitchEntity):
+    _attr_icon = "mdi:shield-check-outline"
     @property
     def is_on(self):
         return self.coordinator.enabled

@@ -1,5 +1,13 @@
 # Änderungen
 
+## 0.1.3
+
+- Eigenes Integrationssymbol und Logo für Home Assistant und Marketplace.
+- Helle, dunkle und hochauflösende Bildvarianten.
+- Kategorie Energie / Solar und Batterien im Integrationsmanifest.
+- Passende Symbole für Betriebsart, Ladeziel, Freigabe und Ruhemodus.
+- Installationsanleitung für den integrierten Home-Assistant-Marketplace.
+
 ## 0.1.2
 
 - Automatische Erkennung von EVCC-Instanzen über mDNS bei der Einrichtung.

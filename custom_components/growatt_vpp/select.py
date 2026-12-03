@@ -10,6 +10,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
 
 class GrowattMode(GrowattEntity, SelectEntity):
+    _attr_icon = "mdi:battery-sync"
     _attr_options = list(MODES)
 
     @property

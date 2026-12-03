@@ -12,6 +12,7 @@ class GrowattBinary(GrowattEntity, BinarySensorEntity):
     def __init__(self, coordinator, entry, key, name):
         super().__init__(coordinator, entry, key, name)
         self.key = key
+        self._attr_icon = "mdi:power-sleep" if key == "night_sleep" else "mdi:battery-sync"
 
     @property
     def is_on(self):

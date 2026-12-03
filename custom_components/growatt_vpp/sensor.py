@@ -20,6 +20,10 @@ class GrowattSensor(GrowattEntity, SensorEntity):
         self.key = key
         self._attr_native_unit_of_measurement = unit
         self._attr_device_class = device_class
+        if key == "status":
+            self._attr_icon = "mdi:information-outline"
+        elif key == "command":
+            self._attr_icon = "mdi:gauge"
         if unit:
             self._attr_state_class = SensorStateClass.MEASUREMENT
 

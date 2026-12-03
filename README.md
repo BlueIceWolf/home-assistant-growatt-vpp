@@ -1,8 +1,13 @@
 # Growatt VPP für Home Assistant
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="custom_components/growatt_vpp/brand/dark_logo@2x.png">
+  <img src="custom_components/growatt_vpp/brand/logo@2x.png" alt="Growatt VPP" width="420">
+</picture>
+
 Lokale Batteriesteuerung für den Growatt SPA über Modbus und den EVCC-Optimizer. EVCC erstellt den Ladeplan; die Integration steuert Ladeleistung, Energiereservierung und Eigenverbrauch.
 
-**Status:** Experimentelle Version 0.1.2.
+**Status:** Experimentelle Version 0.1.3.
 
 ## Voraussetzungen
 
@@ -28,11 +33,13 @@ Entladen erfolgt über den Eigenverbrauchsbetrieb des Wechselrichters. Die Reser
 
 ## Installation
 
-### HACS
+### Marketplace
 
-1. Dieses Repository in HACS als benutzerdefiniertes Repository der Kategorie **Integration** hinzufügen.
-2. **Growatt VPP (SPA)** herunterladen und Home Assistant neu starten.
+1. Unter **Einstellungen → Marketplace → Über Link hinzufügen** dieses Repository eintragen: `https://github.com/BlueIceWolf/home-assistant-growatt-vpp`.
+2. Als Typ **Integration** wählen und **Growatt VPP (SPA)** installieren.
 3. Unter **Einstellungen → Geräte & Dienste → Integration hinzufügen** nach **Growatt VPP (SPA)** suchen.
+
+Das Integrationssymbol wird mitinstalliert und in den Geräte-, Integrations- und Marketplace-Ansichten verwendet. Bei einem Update Home Assistant neu starten; falls noch ein altes Platzhalterbild erscheint, die Browseransicht neu laden.
 
 ### Manuell
 
