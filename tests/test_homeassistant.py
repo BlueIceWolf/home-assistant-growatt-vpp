@@ -51,6 +51,8 @@ class HATests(unittest.IsolatedAsyncioTestCase):
             result = await flow.async_step_user(dict(self.entry.data))
             self.assertEqual(result["type"], "create_entry")
             self.assertNotIn("migration_confirmed", result["data"])
+            self.assertEqual(result["data"]["installation_mode"], "new")
+            self.assertNotIn("legacy_automation", form["data_schema"].schema)
 
     async def test_invalid_config_stays_in_form(self):
         flow = config_flow.GrowattFlow()
@@ -70,10 +72,64 @@ class HATests(unittest.IsolatedAsyncioTestCase):
         flow.hass = self.hass
         with patch.object(config_flow.GrowattOptions, "config_entry", property(lambda s: self.entry)):
             self.assertEqual((await flow.async_step_init())["step_id"], "init")
-            result = await flow.async_step_init({**DEFAULTS, **self.entry.data, "migration_confirmed": True})
-            self.assertEqual(result["errors"]["base"], "invalid_config")
             result = await flow.async_step_init({**DEFAULTS, **self.entry.data})
+            self.assertEqual(result["step_id"], "legacy")
+            result = await flow.async_step_legacy({"migration_confirmed":True})
+            self.assertEqual(result["errors"]["base"], "invalid_legacy")
+            result = await flow.async_step_legacy({"legacy_automation":"automation.old", "legacy_enable":"input_boolean.old", "migration_confirmed":True})
             self.assertEqual(result["type"], "create_entry")
+
+    async def test_new_options_skip_legacy_form_and_clear_old_choices(self):
+        flow = config_flow.GrowattOptions()
+        flow.hass = self.hass
+        with patch.object(config_flow.GrowattOptions, "config_entry", property(lambda s:self.entry)):
+            result = await flow.async_step_init({**DEFAULTS, **self.entry.data,"installation_mode":"new"})
+        self.assertEqual(result["type"],"create_entry")
+        self.assertNotIn("legacy_enable",result["data"])
+        self.assertNotIn("migration_confirmed",result["data"])
+
+    async def test_existing_setup_has_separate_legacy_step(self):
+        flow = config_flow.GrowattFlow()
+        flow.hass = self.hass
+        flow.context = {"source":"user"}
+        with patch.object(flow, "_async_current_entries", return_value=[]):
+            result = await flow.async_step_user({**self.entry.data,"installation_mode":"existing"})
+            self.assertEqual(result["step_id"],"legacy")
+            result = await flow.async_step_legacy({"legacy_automation":"automation.old","legacy_enable":"input_boolean.old","migration_confirmed":False})
+        self.assertEqual(result["type"],"create_entry")
+        self.assertFalse(result["data"]["migration_confirmed"])
+
+    async def test_new_installation_can_enable_after_hardware_check(self):
+        self.c.settings["installation_mode"] = "new"
+        with patch.object(module.session, "identify", return_value={"dtc":3725}):
+            await self.c.async_enable()
+        self.assertTrue(self.c.enabled)
+
+    async def test_new_installation_still_rejects_wrong_firmware(self):
+        self.c.settings["installation_mode"] = "new"
+        with patch.object(module.session,"identify",side_effect=RuntimeError("firmware mismatch")), self.assertRaises(HomeAssistantError):
+            await self.c.async_enable()
+        self.assertFalse(self.c.enabled)
+
+    async def test_new_installation_rejects_existing_runtime_file(self):
+        self.c.settings["installation_mode"] = "new"
+        (self.c.root / "growatt_vpp_runtime.py").write_text("# legacy runtime")
+        with patch.object(module.session,"identify",return_value={"dtc":3725}), self.assertRaises(HomeAssistantError):
+            await self.c.async_enable()
+        self.assertFalse(self.c.enabled)
+
+    async def test_new_installation_rejects_legacy_ownership_before_writes(self):
+        import json
+        self.c.settings["installation_mode"] = "new"
+        (self.c.root / "growatt_vpp_state.json").write_text(json.dumps({"owned":True}))
+        with patch.object(module.engine,"run") as run, self.assertRaises(RuntimeError):
+            await self.c.execute("charge",500)
+        run.assert_not_called()
+
+    async def test_old_entries_do_not_automatically_become_new_installations(self):
+        self.assertEqual(self.c.settings["installation_mode"],"existing")
+        with self.assertRaises(HomeAssistantError):
+            await self.c.async_enable()
 
     async def test_installation_only_observes(self):
         with patch.object(module.session, "observe", return_value={"ok": True, "soc": 50}) as observe, patch.object(module.engine, "run") as run:

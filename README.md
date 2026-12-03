@@ -2,7 +2,7 @@
 
 Lokale Batteriesteuerung für den Growatt SPA über Modbus und den EVCC-Optimizer. EVCC erstellt den Ladeplan; die Integration steuert Ladeleistung, Energiereservierung und Eigenverbrauch.
 
-**Status:** Experimentelle Version 0.1.0.
+**Status:** Experimentelle Version 0.1.1.
 
 ## Voraussetzungen
 
@@ -39,11 +39,15 @@ Den Ordner `custom_components/growatt_vpp` nach `/config/custom_components/growa
 
 ## Einrichtung
 
-Im Einrichtungsdialog Modbus-Host, Port, Geräteadresse, EVCC-Status-URL mit `/api/state` und den Batterienamen aus EVCC eintragen.
+Im Einrichtungsdialog **Neuinstallation** oder **Bestehende Skriptregelung übernehmen** wählen. Anschließend Modbus-Host, Port, Geräteadresse, EVCC-Status-URL mit `/api/state` und den Batterienamen aus EVCC eintragen.
 
 Über die Optionen lassen sich Ladegrenzen und zusätzliche Netz-/PV-Leistungssensoren auswählen. Ohne zusätzliche Sensoren stammen Netz- und PV-Leistung aus EVCC. Unterstützt werden W und kW; die Netzleistung muss bei Bezug positiv und bei Einspeisung negativ sein.
 
-Die Integration startet ohne Schreibfreigabe. Vor der Übernahme einer bestehenden Regelung die [Migrationsanleitung](MIGRATION.md) durchführen. Die bisherige Regelungsautomation und deren Freigabehelfer müssen ausgeschaltet sein und in den Optionen ausgewählt werden. Anschließend die Betriebsart wählen und **Regelung freigeben** einschalten.
+Die Integration startet ohne Schreibfreigabe. Bei einer **Neuinstallation** können direkt die Betriebsart gewählt und **Regelung freigeben** eingeschaltet werden. Alte Automationen, Helfer und eine Migrationsbestätigung werden dafür nicht benötigt.
+
+Nur beim Ersetzen einer vorhandenen Skriptregelung die [Migrationsanleitung](MIGRATION.md) durchführen. Deren Automation und Freigabehelfer müssen ausgeschaltet sein und im zusätzlichen Übernahmedialog ausgewählt werden.
+
+Bei einer bereits mit Version 0.1.0 angelegten Neuinstallation nach dem Update unter **Konfigurieren → Installationsart → Neuinstallation** wählen und speichern. Die Integration muss dafür nicht gelöscht werden.
 
 Nach einem HA-Neustart, Neuladen oder einer Optionsänderung bleibt die Freigabe aus.
 

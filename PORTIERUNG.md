@@ -46,7 +46,7 @@ Modbus-Framing und Lesewiederholung, Controller-Regelalgorithmus, Hardwareprofil
 - Die frühere feste Host-/Unit-Sperre der Nachtfunktion wird an die ausgewählte und vor Aktivierung verifizierte Verbindung gebunden. Geräte-/Firmware- und EPS-Prüfungen bleiben bestehen. Das ist keine Freigabe anderer Gerätemodelle.
 - Audit ordnet die gewählte EVCC-Batterie zu; der alte feste Gerätename entfällt.
 - Optional gewählte HA-Netz-/PV-Sensoren ersetzen nur die entsprechenden EVCC-Eingangswerte. Einheiten, Endlichkeit und letzte Meldung werden geprüft; älter als 30 Sekunden wird abgewiesen. Unveränderte, erneut gemeldete Werte gelten als frisch.
-- Native Aktivierung erfolgt explizit, wird nicht wiederhergestellt und benötigt alte Automation und alten Freigabehelfer im Zustand aus.
+- Native Aktivierung erfolgt explizit und wird nicht wiederhergestellt. Bei Übernahme einer bestehenden Skriptregelung müssen alte Automation und alter Freigabehelfer aus sein. Neuinstallationen benötigen diese Entitäten und eine Migrationsbestätigung nicht. Vorhandene alte Laufzeitdateien und Besitzdaten werden auch bei gewählter Neuinstallation geprüft.
 - Coordinator, Entitäten, Lifecycle, Migrationssperre und bereinigte Diagnose sind neu.
 
 ## Verbleibende Validierung

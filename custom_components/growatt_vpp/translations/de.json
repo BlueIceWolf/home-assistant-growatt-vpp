@@ -10,12 +10,23 @@
           "port": "Modbus-Port",
           "unit": "Modbus-Geräteadresse",
           "evcc_url": "EVCC-Status-URL (mit /api/state)",
-          "device": "EVCC-Batteriename"
+          "device": "EVCC-Batteriename",
+          "installation_mode": "Installationsart"
+        }
+      },
+      "legacy": {
+        "title": "Bestehende Regelung übernehmen",
+        "description": "Die ausgeschaltete bisherige Automation und deren Freigabehelfer auswählen.",
+        "data": {
+          "legacy_automation": "Bisherige Growatt-Regelungsautomation",
+          "legacy_enable": "Bisheriger Growatt-Freigabehelfer",
+          "migration_confirmed": "Migration abgeschlossen: alte Regelung zurückgegeben, Automatiken aus; Geräteprofil geprüft"
         }
       }
     },
     "error": {
-      "invalid_config": "Bitte Verbindung, Grenzen und EVCC-URL prüfen."
+      "invalid_config": "Bitte Verbindung und Eingabewerte prüfen.",
+      "invalid_legacy": "Bitte bisherige Automation und Freigabehelfer auswählen."
     },
     "abort": {
       "single_instance_allowed": "Es ist nur eine Growatt-VPP-Instanz pro HA-Installation möglich."
@@ -24,8 +35,8 @@
   "options": {
     "step": {
       "init": {
-        "title": "Verbindung, Sensoren und Übernahme",
-        "description": "Vor der Migration ausgeschaltet lassen. Reserve bleibt bei den geprüften 9/10/13 %. Der WR-Ruhemodus hat keinen unabhängigen Aufweck-Watchdog.",
+        "title": "Verbindung und Sensoren",
+        "description": "Neuinstallation wählen, wenn keine bisherige Skriptregelung installiert ist.",
         "data": {
           "host": "Modbus-Host",
           "port": "Modbus-Port",
@@ -36,6 +47,13 @@
           "max_soc": "Obere Grenze für angefordertes Netzladen (%)",
           "grid_sensor": "Optionaler Netzleistungssensor (+ Bezug / − Einspeisung)",
           "pv_sensor": "Optionaler PV-Leistungssensor",
+          "installation_mode": "Installationsart"
+        }
+      },
+      "legacy": {
+        "title": "Bestehende Regelung übernehmen",
+        "description": "Die ausgeschaltete bisherige Automation und deren Freigabehelfer auswählen.",
+        "data": {
           "legacy_automation": "Bisherige Growatt-Regelungsautomation",
           "legacy_enable": "Bisheriger Growatt-Freigabehelfer",
           "migration_confirmed": "Migration abgeschlossen: alte Regelung zurückgegeben, Automatiken aus; Geräteprofil geprüft"
@@ -43,7 +61,16 @@
       }
     },
     "error": {
-      "invalid_config": "Bitte Werte und Auswahl der bisherigen Automation/Freigabe prüfen."
+      "invalid_config": "Bitte Verbindung und Eingabewerte prüfen.",
+      "invalid_legacy": "Bitte bisherige Automation und Freigabehelfer auswählen."
+    }
+  },
+  "selector": {
+    "installation_mode": {
+      "options": {
+        "new": "Neuinstallation",
+        "existing": "Bestehende Skriptregelung übernehmen"
+      }
     }
   }
 }

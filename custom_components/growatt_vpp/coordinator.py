@@ -59,6 +59,7 @@ class GrowattCoordinator(DataUpdateCoordinator):
             raise
 
     async def execute(self, mode, target=0, values=None):
+        await self.executor(session.check_installation, self.settings, self.root)
         result = await self.executor(engine.run, mode, target, self.settings, self.root, values)
         # A failed cleanup may retain ownership. Never display it as released merely
         # because an error result does not contain success-path telemetry.
@@ -102,7 +103,7 @@ class GrowattCoordinator(DataUpdateCoordinator):
             try:
                 self.interlock()
                 self.identity = await self.executor(session.identify, self.settings, self.root)
-                await self.executor(engine.check_legacy, self.root)
+                await self.executor(session.check_installation, self.settings, self.root)
             except Exception as exc:
                 raise HomeAssistantError(str(exc)) from exc
             self.enabled = True

@@ -17,6 +17,19 @@ class SafetyTests(unittest.TestCase):
     def test_valid_config(self):
         safety.validate_config(self.config)
 
+    def test_new_installation_needs_no_legacy_entities_or_confirmation(self):
+        safety.assert_interlock({"installation_mode":"new"}, {})
+        safety.assert_interlock({**self.config,"installation_mode":"new","migration_confirmed":False}, {})
+
+    def test_new_installation_still_blocks_known_active_legacy_controls(self):
+        for state in ("on","unknown","unavailable"):
+            with self.subTest(state=state), self.assertRaises(ValueError):
+                safety.assert_interlock({"installation_mode":"new"}, {"input_boolean.old":state})
+
+    def test_unknown_installation_mode_is_not_a_bypass(self):
+        with self.assertRaises(ValueError):
+            safety.assert_interlock({"installation_mode":"unsupported"}, {})
+
     def test_interlock_requires_every_old_writer_disabled(self):
         for value in ("on", "unknown", "unavailable", None):
             for entity in self.states:

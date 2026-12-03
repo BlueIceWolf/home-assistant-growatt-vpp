@@ -3,6 +3,12 @@ import json
 from . import engine
 
 
+def check_installation(config, root):
+    if config.get("installation_mode", "existing") == "new" and (root / "growatt_vpp_runtime.py").exists():
+        raise RuntimeError("Vorhandene Growatt-Skriptregelung gefunden; bitte deren Übernahme einrichten")
+    engine.check_legacy(root)
+
+
 def observe(config, root):
     import fcntl
     with (root / "growatt_vpp_state.lock").open("a") as lock:

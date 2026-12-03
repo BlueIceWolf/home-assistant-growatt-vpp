@@ -10,12 +10,23 @@
           "port": "Modbus port",
           "unit": "Modbus device address",
           "evcc_url": "EVCC state URL (including /api/state)",
-          "device": "EVCC battery name"
+          "device": "EVCC battery name",
+          "installation_mode": "Installation type"
+        }
+      },
+      "legacy": {
+        "title": "Replace existing controller",
+        "description": "Select the disabled previous automation and enable helper.",
+        "data": {
+          "legacy_automation": "Previous Growatt control automation",
+          "legacy_enable": "Previous Growatt enable helper",
+          "migration_confirmed": "Migration completed: legacy control released, automations off, device profile verified"
         }
       }
     },
     "error": {
-      "invalid_config": "Check connection settings and EVCC URL."
+      "invalid_config": "Check connection settings and values.",
+      "invalid_legacy": "Select the previous automation and enable helper."
     },
     "abort": {
       "single_instance_allowed": "Only one Growatt VPP instance is supported."
@@ -24,8 +35,8 @@
   "options": {
     "step": {
       "init": {
-        "title": "Connection, sensors and migration",
-        "description": "Keep control disabled until migration. The commissioned 9/10/13% reserve policy is fixed. Software standby has no independent wake watchdog.",
+        "title": "Connection and sensors",
+        "description": "Choose new installation if no previous script controller is installed.",
         "data": {
           "host": "Modbus host",
           "port": "Modbus port",
@@ -36,6 +47,13 @@
           "max_soc": "Requested grid charging upper SoC (%)",
           "grid_sensor": "Optional grid power sensor (+ import / − export)",
           "pv_sensor": "Optional PV power sensor",
+          "installation_mode": "Installation type"
+        }
+      },
+      "legacy": {
+        "title": "Replace existing controller",
+        "description": "Select the disabled previous automation and enable helper.",
+        "data": {
           "legacy_automation": "Previous Growatt control automation",
           "legacy_enable": "Previous Growatt enable helper",
           "migration_confirmed": "Migration completed: legacy control released, automations off, device profile verified"
@@ -43,7 +61,16 @@
       }
     },
     "error": {
-      "invalid_config": "Check settings and select the legacy automation and enable helper."
+      "invalid_config": "Check connection settings and values.",
+      "invalid_legacy": "Select the previous automation and enable helper."
+    }
+  },
+  "selector": {
+    "installation_mode": {
+      "options": {
+        "new": "New installation",
+        "existing": "Replace existing script controller"
+      }
     }
   }
 }

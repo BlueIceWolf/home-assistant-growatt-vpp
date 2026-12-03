@@ -4,6 +4,8 @@ from urllib.parse import urlsplit
 
 
 def validate_config(config):
+    if config.get("installation_mode", "existing") not in ("new", "existing"):
+        raise ValueError("Invalid installation mode")
     host = config.get("host", "")
     if not isinstance(host, str) or not host.strip() or any(c in host for c in "/\\\r\n\t "):
         raise ValueError("Invalid Modbus host")
@@ -24,6 +26,16 @@ def validate_config(config):
 
 
 def assert_interlock(config, states):
+    mode = config.get("installation_mode", "existing")
+    if mode == "new":
+        # No missing legacy entities are required for a fresh installation.
+        # If known/configured legacy controls do exist, they must remain off.
+        for entity, state in states.items():
+            if state is not None and state != "off":
+                raise ValueError(f"Vorhandene alte Regelung nicht ausgeschaltet: {entity}")
+        return
+    if mode != "existing":
+        raise ValueError("Unbekannte Installationsart")
     if config.get("migration_confirmed") is not True:
         raise ValueError("Migration muss zuerst abgeschlossen und bestaetigt werden")
     automation, enable = config.get("legacy_automation"), config.get("legacy_enable")

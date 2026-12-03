@@ -1,5 +1,7 @@
 # Übergang von der Skriptlösung zur nativen Integration
 
+Diese Anleitung gilt nur beim Ersetzen einer vorhandenen Skriptregelung. Bei einer Neuinstallation im Einrichtungsdialog **Neuinstallation** wählen; es werden keine alten Automationen oder Helfer benötigt. Bereits mit Version 0.1.0 angelegte Neuinstallationen können nach dem Update über **Konfigurieren → Installationsart** umgestellt werden.
+
 Die folgenden Schritte sind eine Anleitung. Der Port führt sie weder bei Installation noch beim ersten Start automatisch aus. Die native Integration wurde bisher nicht produktiv aktiviert.
 
 ## Ausgangsstand und Sicherung
