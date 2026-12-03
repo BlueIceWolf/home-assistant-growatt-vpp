@@ -1,0 +1,49 @@
+{
+  "title": "Growatt VPP (SPA)",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Growatt SPA VPP",
+        "description": "Starts without write permission. Only the documented SPA DTC 3725 / YA1.0 / ZDAA-0008 profile is supported.",
+        "data": {
+          "host": "Modbus host",
+          "port": "Modbus port",
+          "unit": "Modbus device address",
+          "evcc_url": "EVCC state URL (including /api/state)",
+          "device": "EVCC battery name"
+        }
+      }
+    },
+    "error": {
+      "invalid_config": "Check connection settings and EVCC URL."
+    },
+    "abort": {
+      "single_instance_allowed": "Only one Growatt VPP instance is supported."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Connection, sensors and migration",
+        "description": "Keep control disabled until migration. The commissioned 9/10/13% reserve policy is fixed. Software standby has no independent wake watchdog.",
+        "data": {
+          "host": "Modbus host",
+          "port": "Modbus port",
+          "unit": "Modbus device address",
+          "evcc_url": "EVCC state URL (including /api/state)",
+          "device": "EVCC battery name",
+          "max_charge_w": "Maximum requested charge power (W)",
+          "max_soc": "Requested grid charging upper SoC (%)",
+          "grid_sensor": "Optional grid power sensor (+ import / − export)",
+          "pv_sensor": "Optional PV power sensor",
+          "legacy_automation": "Previous Growatt control automation",
+          "legacy_enable": "Previous Growatt enable helper",
+          "migration_confirmed": "Migration completed: legacy control released, automations off, device profile verified"
+        }
+      }
+    },
+    "error": {
+      "invalid_config": "Check settings and select the legacy automation and enable helper."
+    }
+  }
+}

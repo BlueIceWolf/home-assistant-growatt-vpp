@@ -1,0 +1,49 @@
+{
+  "title": "Growatt VPP (SPA)",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Growatt SPA VPP",
+        "description": "Die Integration startet ohne Schreibfreigabe. Unterstützt wird das dokumentierte SPA-Profil DTC 3725, YA1.0 / ZDAA-0008. EVCC plant, diese Integration führt aus.",
+        "data": {
+          "host": "Modbus-Host",
+          "port": "Modbus-Port",
+          "unit": "Modbus-Geräteadresse",
+          "evcc_url": "EVCC-Status-URL (mit /api/state)",
+          "device": "EVCC-Batteriename"
+        }
+      }
+    },
+    "error": {
+      "invalid_config": "Bitte Verbindung, Grenzen und EVCC-URL prüfen."
+    },
+    "abort": {
+      "single_instance_allowed": "Es ist nur eine Growatt-VPP-Instanz pro HA-Installation möglich."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Verbindung, Sensoren und Übernahme",
+        "description": "Vor der Migration ausgeschaltet lassen. Reserve bleibt bei den geprüften 9/10/13 %. Der WR-Ruhemodus hat keinen unabhängigen Aufweck-Watchdog.",
+        "data": {
+          "host": "Modbus-Host",
+          "port": "Modbus-Port",
+          "unit": "Modbus-Geräteadresse",
+          "evcc_url": "EVCC-Status-URL (mit /api/state)",
+          "device": "EVCC-Batteriename",
+          "max_charge_w": "Maximale angeforderte Ladeleistung (W)",
+          "max_soc": "Obere Grenze für angefordertes Netzladen (%)",
+          "grid_sensor": "Optionaler Netzleistungssensor (+ Bezug / − Einspeisung)",
+          "pv_sensor": "Optionaler PV-Leistungssensor",
+          "legacy_automation": "Bisherige Growatt-Regelungsautomation",
+          "legacy_enable": "Bisheriger Growatt-Freigabehelfer",
+          "migration_confirmed": "Migration abgeschlossen: alte Regelung zurückgegeben, Automatiken aus; Geräteprofil geprüft"
+        }
+      }
+    },
+    "error": {
+      "invalid_config": "Bitte Werte und Auswahl der bisherigen Automation/Freigabe prüfen."
+    }
+  }
+}
