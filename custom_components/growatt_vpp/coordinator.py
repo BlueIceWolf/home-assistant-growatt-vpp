@@ -1,6 +1,10 @@
 """Single serialized ten-second loop, independent of enabled entities."""
 import asyncio
 import logging
+import hashlib
+import json
+import math
+from homeassistant.helpers.storage import Store
 from pathlib import Path
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
@@ -25,6 +29,72 @@ class GrowattCoordinator(DataUpdateCoordinator):
         self.lock = asyncio.Lock()
         self.stopping = False
         self.identity = None
+        self.preferences = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.preferences")
+        config = json.dumps(self.settings, sort_keys=True).encode()
+        self.signature = hashlib.sha256(config).hexdigest()
+        self.resume_identity = None
+        self.resume_reason = None
+
+    async def save(self, enabled=None):
+        active = self.enabled if enabled is None else enabled
+        await self.preferences.async_save({
+            "mode": self.mode, "target": self.target,
+            "signature": self.signature,
+            "identity": self.identity if active else None,
+        })
+
+    async def restore(self):
+        saved = await self.preferences.async_load()
+        if not saved:
+            return
+        if not isinstance(saved, dict) or saved.get("signature") != self.signature:
+            await self.save(False)
+            self.resume_reason = "Konfiguration geändert. Bitte erneut freigeben."
+            return
+        mode, target = saved.get("mode"), saved.get("target")
+        if (not isinstance(mode, str) or mode not in MODES
+                or type(target) not in (int, float) or not math.isfinite(target)
+                or not 0 <= target <= self.settings["max_charge_w"]):
+            self.resume_reason = "Ungültige Einstellungen. Bitte erneut freigeben."
+            return
+        self.mode, self.target = mode, target
+        self.resume_identity = saved.get("identity")
+
+    async def change(self, *, mode=None, target=None):
+        async with self.lock:
+            if self.stopping:
+                raise HomeAssistantError("Integration wird beendet")
+            previous = self.mode, self.target
+            if mode is not None:
+                self.mode = mode
+            if target is not None:
+                self.target = target
+            try:
+                await self.save()
+            except Exception:
+                self.mode, self.target = previous
+                raise
+            self.resume_identity = None
+        await self.async_request_refresh()
+
+    async def resume(self):
+        # Called under the same lock as explicit changes and shutdown.
+        try:
+            self.interlock()
+            self.inputs()
+            snapshot = await self.executor(session.identify, self.settings, self.root)
+            if snapshot != self.resume_identity:
+                self.resume_identity = None
+                self.resume_reason = "Geräteprofil geändert. Bitte erneut freigeben."
+                await self.save(False)
+                return
+            await self.executor(session.check_installation, self.settings, self.root)
+        except Exception as exc:
+            self.resume_reason = f"Wiederanlauf wartet: {exc}"
+            return
+        self.identity = snapshot
+        self.resume_identity = self.resume_reason = None
+        self.enabled = True
 
     def interlock(self):
         keys = (self.settings.get("legacy_automation"), self.settings.get("legacy_enable"))
@@ -72,6 +142,9 @@ class GrowattCoordinator(DataUpdateCoordinator):
                 if self.stopping:
                     return self.data or {}
                 pending = await self.executor(session.owned, self.root)
+                if self.resume_identity and self.hass.is_running and not pending:
+                    await self.resume()
+                was_enabled = self.enabled
                 if self.enabled or pending:
                     # Interlock failures never produce a write from the new controller.
                     self.interlock()
@@ -90,10 +163,19 @@ class GrowattCoordinator(DataUpdateCoordinator):
                         self.enabled = False
                 else:
                     result = await self.executor(session.observe, self.settings, self.root)
+                if was_enabled and not self.enabled:
+                    self.resume_reason = result.get("status", "Regelung angehalten")
+                    await self.save(False)
+                if self.resume_reason and not self.enabled and not pending:
+                    result["status"] = self.resume_reason
+                result["requested_mode"] = self.mode
+                result["resume_pending"] = bool(self.resume_identity)
                 result["enabled"] = self.enabled
                 return result
             except Exception as exc:
-                self.enabled = False
+                if self.enabled:
+                    self.enabled = False
+                    await self.save(False)
                 raise UpdateFailed(str(exc)) from exc
 
     async def async_enable(self):
@@ -106,11 +188,19 @@ class GrowattCoordinator(DataUpdateCoordinator):
                 await self.executor(session.check_installation, self.settings, self.root)
             except Exception as exc:
                 raise HomeAssistantError(str(exc)) from exc
+            await self.save(True)
+            self.resume_identity = self.resume_reason = None
             self.enabled = True
         await self.async_request_refresh()
 
-    async def async_disable(self):
+    async def async_disable(self, *, shutdown=False):
         async with self.lock:
+            if shutdown:
+                self.stopping = True
+            else:
+                self.resume_identity = self.resume_reason = None
+                self.enabled = False
+                await self.save(False)
             self.enabled = False
             if await self.executor(session.owned, self.root):
                 try:
@@ -120,10 +210,9 @@ class GrowattCoordinator(DataUpdateCoordinator):
                         raise HomeAssistantError(result.get("status", "Freigabe fehlgeschlagen"))
                 except Exception as exc:
                     raise HomeAssistantError(str(exc)) from exc
-        await self.async_request_refresh()
+        if not shutdown:
+            await self.async_request_refresh()
 
     async def async_stop(self):
         # Serialize with any executor operation before allowing unload/reload.
-        await self.async_disable()
-        async with self.lock:
-            self.stopping = True
+        await self.async_disable(shutdown=True)

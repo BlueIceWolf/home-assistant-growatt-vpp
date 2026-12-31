@@ -20,6 +20,4 @@ class GrowattMode(GrowattEntity, SelectEntity):
     async def async_select_option(self, option):
         if option not in MODES:
             raise HomeAssistantError("Unbekannte Betriebsart")
-        async with self.coordinator.lock:
-            self.coordinator.mode = option
-        await self.coordinator.async_request_refresh()
+        await self.coordinator.change(mode=option)
