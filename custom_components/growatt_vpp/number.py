@@ -28,6 +28,4 @@ class GrowattTarget(GrowattEntity, NumberEntity):
     async def async_set_native_value(self, value):
         if not math.isfinite(value) or not 0 <= value <= self.native_max_value:
             raise HomeAssistantError("Ladeziel ausserhalb der erlaubten Grenze")
-        async with self.coordinator.lock:
-            self.coordinator.target = value
-        await self.coordinator.async_request_refresh()
+        await self.coordinator.change(target=value)

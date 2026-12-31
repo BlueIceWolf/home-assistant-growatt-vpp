@@ -1,4 +1,4 @@
-"""Explicit enable, never restored automatically after HA restart."""
+"""Show requested control, including a pending restart check."""
 from homeassistant.components.switch import SwitchEntity
 from .entity import GrowattEntity
 
@@ -11,7 +11,7 @@ class GrowattEnable(GrowattEntity, SwitchEntity):
     _attr_icon = "mdi:shield-check-outline"
     @property
     def is_on(self):
-        return self.coordinator.enabled
+        return self.coordinator.enabled or bool(self.coordinator.resume_identity)
 
     # Keep manual cleanup reachable while measurements are unavailable.
     @property

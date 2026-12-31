@@ -91,7 +91,7 @@ Bei einer bereits mit Version 0.1.0 angelegten Neuinstallation nach dem Update u
 
 Zur erneuten EVCC-Suche bei einer bestehenden Einrichtung unter **Konfigurieren** die EVCC-Adresse leeren und fortfahren. Modbus-Adresse und bestehende Regelungsparameter werden dadurch nicht automatisch geändert.
 
-Nach einem HA-Neustart, Neuladen oder einer Optionsänderung bleibt die Freigabe aus.
+Betriebsart, Ladeziel und Freigabe werden pro Einrichtung gespeichert. Nach einem Neustart oder Neuladen prüft die Integration zunächst Konfiguration, Sperren, konfigurierte Sensoren und Geräteprofil. Bei vorübergehenden Lesefehlern wartet sie und prüft erneut. Der Schalter zeigt dabei die angeforderte Freigabe. Die Statusattribute `resume_pending` und `enabled` zeigen Wartezustand und tatsächliche Freigabe. Ausschalten bricht den Wiederanlauf ab. Nach geänderter Konfiguration oder abweichendem Geräteprofil ist eine neue Freigabe erforderlich. Beim ersten Update ohne gespeicherte Einstellungen einmal EVCC-Empfehlung wählen und die Regelung bewusst freigeben.
 
 ## Betriebshinweise
 
