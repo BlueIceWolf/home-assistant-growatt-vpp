@@ -7,7 +7,7 @@
 
 Lokale Batteriesteuerung für Growatt-Wechselrichter über Modbus und den EVCC-Optimizer. EVCC erstellt den Ladeplan; die Integration steuert Ladeleistung, Energiereservierung und Eigenverbrauch.
 
-**Status:** Experimentelle Version 0.1.7.
+**Status:** Experimentelle Version 0.1.8.
 
 ## Voraussetzungen
 

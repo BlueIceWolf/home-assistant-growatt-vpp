@@ -1,5 +1,12 @@
 # Änderungen
 
+## 0.1.8
+
+- Betriebsart, Ladeziel und Freigabe bleiben nach einem Neustart gespeichert.
+- Vor dem Wiederanlauf prüft die Integration Konfiguration, Geräteprofil, Sensoren und Sperren.
+- Die Statusattribute `requested_mode`, `resume_pending` und `enabled` zeigen die gewünschte Betriebsart und den Stand der Freigabe.
+- Beim ersten Update ohne gespeicherte Einstellungen die Betriebsart einmal wählen und die Regelung ausdrücklich freigeben.
+
 ## 0.1.7
 
 - SPH gibt bei oberer Ladegrenze oder Ladeziel 0 W die eigene VPP-Steuerung zurück.
